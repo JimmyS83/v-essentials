@@ -1,0 +1,102 @@
+v-admin - configuration reference
+
+================================================================
+1. config.json (resource root)
+================================================================
+Edit it while the resource is STOPPED: the running configuration is written
+back to the file on stop. Alternatively edit it and run /reloadadmins or
+/reloadbans before anything else saves the config.
+Missing top-level keys are added automatically when the file is loaded.
+If the file is not valid JSON, a copy is saved as config.corrupted.json.
+At resource start, defaults are then used; on reload, the running
+configuration is kept.
+
+serverToken (string)
+    Identifies this server in each client's token.json. Generated (32 chars)
+    if missing. Changing it means admins no longer send their stored token:
+    they are kicked if they use an admin name (except from trusted networks).
+
+autoAdminNetworks (list of IP prefixes)
+    Default: ["127.", "10.", "192.168."]
+    Players whose IP starts with one of these get full admin (level 9999999)
+    without any token check. ["127."] = local machine only, [] = disabled.
+    Matching is plain text prefix, so keep the trailing dot.
+
+commandLevels (object: command -> minimum admin level)
+    Normal players are level 0, so a level of 0 opens a command to everyone.
+    The server console can always use them.
+    kick 1          disconnect a player
+    ban 1           ban a player's IP
+    unban 1         remove bans
+    a 1             admin chat
+    announce 1      on-screen announcement
+    scripts 1       list a player's running game scripts
+    blockscript 1   block a game script
+    makeadmin 2     add, change or remove admins
+    trainers 1      toggle trainers for a player (GTA IV only)
+    ip 1            show a player's IP
+    geoip 1         show a player's location
+    reloadadmins 1  reload config and re-check admins
+    reloadbans 1    reload config and re-apply bans
+
+levelToUseBuiltInCommands (number)
+    Admins at this level or higher also get the built-in GTAC administrator
+    flag. If missing, set to the highest value in commandLevels.
+
+geoip (object)
+    countryFile, subDivisionFile, cityFile: paths to GeoLite2 .mmdb files.
+    Defaults: geoip/GeoLite2-Country.mmdb (country),
+    geoip/GeoLite2-City.mmdb (subdivision and city).
+    /geoip needs the GeoIP module loaded on the server.
+
+blockedScripts (list of lists of script names)
+    One list per game, indexed by the game number (GTA III = 1, VC = 2,
+    SA = 3). Filled by /blockscript; there is no unblock command, so remove
+    entries here (restart the resource and reconnect clients afterwards).
+
+admins (list)
+    name, level, token, ip, addedBy. Managed by /makeadmin.
+    level and name may be edited by hand. An entry without a token is removed,
+    an entry without a level gets level 1. ip is informational and is updated
+    when the admin connects.
+
+bans (list)
+    name, ip, admin, reason, timeStamp. Managed by /ban and /unban.
+    Only ip is used to enforce the ban.
+
+trainers (list)
+    name, ip, token, addedBy. Managed by /trainers (GTA IV only).
+
+================================================================
+2. Server CVar (server configuration, not config.json)
+================================================================
+trainers
+    Non-zero number = trainers enabled for everybody by default. Used only
+    where the client object supports the trainers property.
+
+================================================================
+3. Values set directly in the code
+================================================================
+server.js
+    Config file name ............ config.json        (configFileName)
+    Backup of invalid config .... config.corrupted.json   (loadConfig)
+    Ban duration argument ....... 0                  (server.banIP calls)
+    Announcement time ........... 5000 ms            (messageAnnounce)
+    Announcement colour ......... COLOUR_ORANGE      (messageAnnounce)
+    Admin chat colour ........... COLOUR_ORANGE      (messageAdmins)
+    Error message colour ........ 237, 67, 55        (errorMessageColour)
+    Trusted network admin level . 9999999            (v.admin.token handler)
+    Console admin level ......... 99999999           (getPlayerAdminLevel)
+    Admin token length .......... 128 characters     (makeadmin, trainers)
+    Server token length ......... 32 characters      (fixMissingConfigStuff)
+    Default command levels ...... see section 1      (fixMissingConfigStuff)
+
+client.js
+    Font (GTA games) ............ fonts/pricedown.ttf
+    Font (other games) .......... fonts/aurora-bold-condensed.ttf
+    Font size ................... 20.0
+    Announcement position ....... 50 px above the bottom edge (OnDrawnHUD)
+    Client token file ........... token.json
+
+meta.xml
+    Lists the scripts and font files. Add any new font here as well.

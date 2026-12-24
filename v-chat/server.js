@@ -1,67 +1,74 @@
+// ============================================================================
+// server.js – FIXED AND OPTIMIZED (without translator, email and language)
+// ============================================================================
 "use strict";
 
 // ----------------------------------------------------------------------------
 
-let scriptConfig = null;
+// Starts with safe defaults so chat keeps working even if loading the config fails
+let scriptConfig = { enableEmoji: true };
 let configFileName = "config.json"; // Local config file (gitignored, not committed). Missing values are filled in with the defaults below
 
 // Defaults used to fill in anything missing from the config file
 let defaultEnableEmoji = true;
-let defaultEnableTranslator = true;
-let defaultEmailAddress = "example@example.com";
-let defaultLanguageName = "EN";
 
 // ----------------------------------------------------------------------------
 
-let errorMessageColour = toColour(237, 67, 55, 255);
 let syntaxMessageColour = toColour(200, 200, 200, 255);
 let actionColour = toColour(177, 156, 217, 255);
 
 // ----------------------------------------------------------------------------
 
-bindEventHandler("OnResourceStart", thisResource, (event, client) => {
-	// Load the config. A missing file is created with the defaults.
-	let configFile = loadTextFile(configFileName);
-	let isNewConfig = (configFile == null || configFile == "");
+bindEventHandler("OnResourceStart", thisResource, (event, resource) => {
+	loadConfig();
+	console.log(`[${thisResource.name}]: Resource started! (Emoji ${scriptConfig.enableEmoji ? "enabled" : "disabled"})`);
+});
+
+// ----------------------------------------------------------------------------
+
+// Loads config.json. A missing file is created with the defaults, missing keys are added.
+// A broken file is never overwritten; the resource stops so the native chat takes over.
+function loadConfig() {
+	let text = loadTextFile(configFileName);
+	let isNewConfig = (text == null || text == "");
+	let config = {};
+
 	if (isNewConfig) {
 		console.log(`[${thisResource.name}] ${configFileName} not found. A new one will be created ...`);
-		scriptConfig = {};
 	} else {
-		scriptConfig = JSON.parse(configFile);
-		if (scriptConfig == null) {
+		try {
+			// Strip the UTF-8 BOM some editors add, JSON.parse() rejects it
+			config = JSON.parse(text.replace(/^\uFEFF/, ""));
+		} catch (error) {
+			config = null;
+		}
+
+		if (config === null || typeof config != "object" || Array.isArray(config)) {
 			console.error(`[${thisResource.name}] Could not parse ${configFileName}. Resource stopping ...`);
 			thisResource.stop();
-			return false;
+			return;
 		}
 	}
 
-	// Fill in any missing config values with defaults, and save the config file if anything changed
-	let oldConfig = JSON.stringify(scriptConfig, null, '\t');
-
-	if (typeof scriptConfig.enableEmoji == "undefined") {
-		scriptConfig.enableEmoji = defaultEnableEmoji;
+	let changed = isNewConfig;
+	if (typeof config.enableEmoji == "undefined") {
+		config.enableEmoji = defaultEnableEmoji;
+		changed = true;
 	}
 
-	if (typeof scriptConfig.enableTranslator == "undefined") {
-		scriptConfig.enableTranslator = defaultEnableTranslator;
+	if (changed) {
+		saveTextFile(configFileName, JSON.stringify(config, null, '\t'));
+		console.log(`[${thisResource.name}] Saved ${configFileName} with default values`);
 	}
 
-	if (typeof scriptConfig.emailAddress == "undefined") {
-		scriptConfig.emailAddress = defaultEmailAddress;
+	// A wrong type (e.g. the string "false") falls back to the default without touching the file
+	if (typeof config.enableEmoji != "boolean") {
+		console.warn(`[${thisResource.name}] enableEmoji must be true or false, using ${defaultEnableEmoji}`);
+		config.enableEmoji = defaultEnableEmoji;
 	}
 
-	if (typeof scriptConfig.defaultLanguage == "undefined") {
-		scriptConfig.defaultLanguage = defaultLanguageName;
-	}
-
-	let newConfig = JSON.stringify(scriptConfig, null, '\t');
-	if (oldConfig != newConfig || isNewConfig) {
-		console.log(`[${thisResource.name}] Fixed missing config stuff`);
-		saveTextFile(configFileName, newConfig);
-	}
-
-	console.log(`[${thisResource.name}]: Resource started! (Emoji ${(scriptConfig.enableEmoji == true) ? "enabled" : "disabled"}`);
-});
+	scriptConfig = config;
+}
 
 // ----------------------------------------------------------------------------
 
@@ -71,20 +78,38 @@ bindEventHandler("OnResourceStop", thisResource, (event, resource) => {
 
 // ----------------------------------------------------------------------------
 
+// Shared logic of /me, /shout and /talk
+function sendChatCommand(command, params, client, formatText, colour) {
+	// There is no client when the command is typed into the server console
+	if (client == null) {
+		return;
+	}
+
+	let text = String(params || "").trim();
+	if (text == "") {
+		messageClient(`Syntax: /${command} <text>`, client, syntaxMessageColour);
+		return;
+	}
+
+	message(formatText(client.name, text), colour);
+}
+
+// ----------------------------------------------------------------------------
+
 addCommandHandler("me", (command, params, client) => {
-	message(`${client.name} ${params}`, toColour(177, 156, 217, 255));
+	sendChatCommand(command, params, client, (name, text) => `${name} ${text}`, actionColour);
 });
 
 // ----------------------------------------------------------------------------
 
 addCommandHandler("shout", (command, params, client) => {
-	message(`${client.name} shouts: ${params}!`, toColour(255, 255, 200, 255));
+	sendChatCommand(command, params, client, (name, text) => `${name} shouts: ${text}!`, toColour(255, 255, 200, 255));
 });
 
 // ----------------------------------------------------------------------------
 
 addCommandHandler("talk", (command, params, client) => {
-	message(`${client.name} says: ${params}`, toColour(200, 200, 200, 255));
+	sendChatCommand(command, params, client, (name, text) => `${name} says: ${text}`, toColour(200, 200, 200, 255));
 });
 
 // ----------------------------------------------------------------------------
@@ -93,17 +118,12 @@ addEventHandler("OnPlayerChat", (event, client, messageText) => {
 	//Make sure the default chat doesn't show up (this resource customizes chat messages!)
 	event.preventDefault();
 
-	let colour = COLOUR_WHITE;
-	if (client.getData("v.colour") != null) {
-		colour = client.getData("v.colour");
-	}
-
 	if (scriptConfig.enableEmoji) {
 		messageText = replaceEmojiInString(messageText);
 	}
 
-	console.warn(`Colour: ${client.getData("v.colour")}`);
-	message(`${client.name}: [#FFFFFF]${messageText}`, client.getData("v.colour") || COLOUR_WHITE);
+	// The whole line is sent in the player's colour (or white if they have none)
+	message(`${client.name}: ${messageText}`, client.getData("v.colour") || COLOUR_WHITE);
 	console.log(`${client.name}: ${messageText}`);
 });
 
@@ -111,19 +131,20 @@ addEventHandler("OnPlayerChat", (event, client, messageText) => {
 
 // Largely inspired from https://stackoverflow.com/a/62825372
 function escapeRegExp(string) {
-  return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 // ----------------------------------------------------------------------------
 
+// Replaces :named: codes first, then text emoticons (two passes with precompiled patterns)
 function replaceEmojiInString(messageText) {
-	if (messageText != null) {
-		for (let i in emojiReplaceString) {
-			messageText = messageText.replace(new RegExp(escapeRegExp(String(emojiReplaceString[i][0])), 'g'), emojiReplaceString[i][1]);
-		}
-		return messageText;
+	if (messageText == null) {
+		return null;
 	}
-	return null;
+
+	return messageText
+		.replace(namedEmojiRegExp, (match) => emojiLookup.get(match))
+		.replace(emoticonRegExp, (match) => emojiLookup.get(match));
 }
 
 // ----------------------------------------------------------------------------
@@ -983,5 +1004,24 @@ let emojiReplaceString = [
 	[":(", "☹️"],
 	[":|", "😐"],
 ];
+
+// ----------------------------------------------------------------------------
+
+// Lookup table and patterns, built once when the resource loads
+const emojiLookup = new Map(emojiReplaceString);
+
+function isNamedEmoji(code) {
+	return code.length > 2 && code.startsWith(":") && code.endsWith(":");
+}
+
+function buildEmojiPattern(codes) {
+	return codes.map(escapeRegExp).join("|");
+}
+
+const namedEmojiRegExp = new RegExp(buildEmojiPattern([...emojiLookup.keys()].filter(isNamedEmoji)), "g");
+
+// An emoticon must not be followed by a letter, digit or underscore,
+// so that text like "IP:Port" or "std::Deque" stays untouched
+const emoticonRegExp = new RegExp("(?:" + buildEmojiPattern([...emojiLookup.keys()].filter((code) => !isNamedEmoji(code))) + ")(?!\\w)", "g");
 
 // ----------------------------------------------------------------------------

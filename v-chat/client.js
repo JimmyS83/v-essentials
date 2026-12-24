@@ -1,3 +1,6 @@
+// ============================================================================
+// client.js – FIXED AND OPTIMIZED
+// ============================================================================
 "use strict";
 
 // ===========================================================================
@@ -15,20 +18,36 @@ let scrollUpKey = SDLK_PAGEUP;
 let scrollDownKey = SDLK_PAGEDOWN;
 let scrollFastKey = SDLK_LSHIFT;
 
+// Recursion guard: when the client itself calls message() (e.g. while redrawing
+// history), OnChatOutput must not fire again.
+let isUpdatingChat = false;
+
 // ===========================================================================
 
 addEventHandler("OnChatOutput", function (event, messageString, colour) {
-	event.preventDefault();
-
-	if (chatBoxHistory.length >= MAX_CHAT_HISTORY) {
-		chatBoxHistory.shift();
+	// Let our own output (from updateChatBox / clearChatBox) pass through untouched
+	if (isUpdatingChat) {
+		return;
 	}
+
+	// Do not block the message - let it through to the native chat!
+	// Only store it in the history for scrolling.
+	let wasAtBottom = (bottomMessageIndex >= chatBoxHistory.length - 1);
 
 	chatBoxHistory.push([messageString, colour]);
 
-	// Only show new message if player isn't scrolling back in the chat history
-	if (bottomMessageIndex >= chatBoxHistory.length - 1) {
-		message(messageString, colour);
+	if (chatBoxHistory.length > MAX_CHAT_HISTORY) {
+		chatBoxHistory.shift();
+
+		// All indexes moved down by one, keep a scrolled back view on the same lines
+		if (!wasAtBottom) {
+			bottomMessageIndex = Math.max(getMinBottomIndex(), bottomMessageIndex - 1);
+		}
+	}
+
+	// Follow new messages only if the player was not scrolled back
+	if (wasAtBottom) {
+		bottomMessageIndex = chatBoxHistory.length - 1;
 	}
 });
 
@@ -48,13 +67,22 @@ bindEventHandler("OnResourceStart", thisResource, function (event, resource) {
 
 // ===========================================================================
 
+// Lowest bottom index allowed, so the view never starts above the oldest message
+function getMinBottomIndex() {
+	return Math.min(MAX_CHAT_LINES, chatBoxHistory.length - 1);
+}
+
+// ===========================================================================
+
+function getScrollStep() {
+	return isKeyDown(scrollFastKey) ? scrollAmount * scrollFastMultiplier : scrollAmount;
+}
+
+// ===========================================================================
+
 function chatBoxScrollUp() {
 	if (bottomMessageIndex > MAX_CHAT_LINES) {
-		let tempScrollAmount = scrollAmount;
-		if (isKeyDown(scrollFastKey)) {
-			tempScrollAmount *= scrollFastMultiplier;
-		}
-		bottomMessageIndex = bottomMessageIndex - tempScrollAmount;
+		bottomMessageIndex = Math.max(MAX_CHAT_LINES, bottomMessageIndex - getScrollStep());
 		updateChatBox();
 	}
 }
@@ -63,56 +91,47 @@ function chatBoxScrollUp() {
 
 function chatBoxScrollDown() {
 	if (bottomMessageIndex < chatBoxHistory.length - 1) {
-		let tempScrollAmount = scrollAmount;
-		if (isKeyDown(scrollFastKey)) {
-			tempScrollAmount *= scrollFastMultiplier;
-		}
-		bottomMessageIndex = bottomMessageIndex + tempScrollAmount;
+		bottomMessageIndex = Math.min(chatBoxHistory.length - 1, bottomMessageIndex + getScrollStep());
 		updateChatBox();
 	}
 }
 
 // ===========================================================================
 
-function clearChatBox() {
-	for (let i = 0; i <= MAX_CHAT_LINES; i++) {
-		message("", COLOUR_WHITE);
-	}
-}
-
-// ===========================================================================
-
+// Reprints one page of history. It pushes the previous page out of the chat box,
+// so no separate clearing is needed.
 function updateChatBox() {
-	clearChatBox();
-	for (let i = bottomMessageIndex - MAX_CHAT_LINES; i <= bottomMessageIndex; i++) {
-		if (typeof chatBoxHistory[i] != "undefined") {
-			message(chatBoxHistory[i][0], chatBoxHistory[i][1]);
-		} else {
-			message("", COLOUR_WHITE);
+	isUpdatingChat = true;
+
+	try {
+		for (let i = bottomMessageIndex - MAX_CHAT_LINES; i <= bottomMessageIndex; i++) {
+			if (typeof chatBoxHistory[i] != "undefined") {
+				message(chatBoxHistory[i][0], chatBoxHistory[i][1]);
+			} else {
+				message("", COLOUR_WHITE);
+			}
 		}
+	} finally {
+		isUpdatingChat = false;
 	}
 }
 
 // ===========================================================================
 
 addEventHandler("OnMouseWheel", function (event, mouseId, deltaCoordinates, flipped) {
-	// There isn't a built-in way to detect whether chat input is active in GTA IV, but mouse cursor is forced shown when typing so ¯\_(ツ)_/¯
-	if (!gui.cursorEnabled) {
-		return false;
+	// The wheel scrolls the chat only while the player is typing.
+	// gui.cursorEnabled is the fallback if chatInputEnabled is not available.
+	let isTyping = (typeof chatInputEnabled != "undefined") ? chatInputEnabled : gui.cursorEnabled;
+
+	// Ignore horizontal scrolling
+	if (!isTyping || deltaCoordinates.y == 0) {
+		return;
 	}
 
-	if (!flipped) {
-		if (deltaCoordinates.y > 0) {
-			chatBoxScrollUp();
-		} else {
-			chatBoxScrollDown();
-		}
+	if ((deltaCoordinates.y > 0) != Boolean(flipped)) {
+		chatBoxScrollUp();
 	} else {
-		if (deltaCoordinates.y > 0) {
-			chatBoxScrollDown();
-		} else {
-			chatBoxScrollUp();
-		}
+		chatBoxScrollDown();
 	}
 });
 

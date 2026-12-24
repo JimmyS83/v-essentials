@@ -1,0 +1,39 @@
+// Police Stations
+["Washington Beach Police Station", [399.77, -468.90, 11.73], 0.0, null],
+["Vice Point Police Station", [508.96, 512.07, 12.10], 0.0, null],
+["Downtown Police Station", [-657.43, 762.31, 11.59], 0.0, null],
+["Little Havana Police Station", [-885.08, -470.44, 13.11], 0.0, null],
+
+// Hospitals
+["Downtown Hospital", [-822.57, 1152.82, 12.41], 0.0, null],
+["Little Havana Medical Center", [-885.08, -470.44, 13.11], 0.0, null],
+["Ocean Beach Hospital", [-133.19, -980.76, 10.46], 0.0, null],
+
+// Misc/Other
+["Paper Products", [-1085.83, -232.72, 11.446], -3.139, null],
+["Little Haiti Slums", [-958.90, 116.41, 9.300], 0.031, null],
+["Kaufman Cabs", [-1013.35, 198.70, 11.266], -1.680, null],
+["Moist Palms Hotel", [-703.50, 545.30, 11.099], -3.105, null],
+["North Point Mall", [486.50, 1124.89, 16.348], 1.610, null],
+["Ocean View Hotel", [238.14, -1280.48, 11.071], 1.282, null],
+["Ocean Beach Fuel Station", [63.32, -1074.50, 10.006], 0.102, null],
+["Ken Rosenberg's Office", [115.48, -823.76, 10.463], -2.221, null]
+
+// Bar, Restaurants and Food
+["Little Havana Donut Shop", [-856.28, -649.32, 11.047], 1.700, null],
+["Robina's Cafe", [-1170.36, -604.25, 11.640], -2.973, null],
+["Biker Bar", [-601.72, 654.60, 11.073], -1.463, null],
+
+// Clubs
+["Malibu Club", [492.23, -81.41, 11.261], -2.306, null],
+["Poll Position Club", [100.09, -1477.78, 10.432], 0.484, null],
+
+// Tool Shops
+["Little Havana Tool Shop", [-969.01, -684.27, 11.456], -2.994, null],
+["Washington Beach Tool Shop", [197.83, -486.04, 11.127], 0.000, null]
+
+// Gunshops
+["Ocean Beach Ammunation", [-53.41, -1482.25, 10.293], 1.441, null],
+
+// Pay-n-sprays
+["Ocean Beach Pay-n-spray", [-18.51, -1256.76, 10.463], -1.556, null]

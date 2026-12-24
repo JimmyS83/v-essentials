@@ -1,0 +1,65 @@
+Calibration is necessary. The constants MAP_WORLD_X_MIN, MAP_WORLD_X_MAX, MAP_WORLD_Y_MIN and MAP_WORLD_Y_MAX say which game coordinates correspond to the image edges. My default values (±2000) are only an estimate. The K key prints your position to the console. Stand on the left, right, top and bottom edge of the map (or at known places in the corners) and adjust the values accordingly.
+
+
+How do I calibrate when I cant get to two of the corners? (the map is drawn larger than the game lets me go?)
+
+
+    "worldXMin": -2350.0,
+    "worldXMax": 1550.0,
+    "worldYMin": -1950.0,
+    "worldYMax": 1950.0
+
+
+
+    Pick two points inside the playable area, as far apart as possible (e.g. left and right end of the city, north and south).
+
+    Walk to them in-game, press K, write down x, y.
+
+    Find their pixel positions in radar_map.png (e.g. in an image viewer or editor).
+
+    Compute the boundaries using the formula from the previous answer:
+
+-----MAP ----------
+
+
+worldXMin = x1 - u1 * (x2 - x1) / (u2 - u1)
+worldXMax = worldXMin + (x2 - x1) / (u2 - u1)
+
+worldYMin = y1 - v1 * (y2 - y1) / (v2 - v1)
+worldYMax = worldYMin + (y2 - y1) / (v2 - v1)
+
+# Correct calibration of the Y axis (when v grows downward and Y grows upward)
+worldYMax = y1 - v1 * (y2 - y1) / (v2 - v1)
+worldYMin = worldYMax + (y2 - y1) / (v2 - v1)
+
+
+where u = px / image_width, v = py / image_height (0–1, y in the image grows downward).
+
+x1 = -413.94
+y1 = -511.83
+
+u1 = 1305/2729
+v1 = 1615/2729
+
+
+
+x2 = 528.74
+y2 = 1339.59
+
+u2 = 1982/2729
+v2 = 259/2729
+
+  "worldXMin": -2231.1,
+  "worldXMax": 1568.9,
+  "worldYMin": -2032.9,
+  "worldYMax": 1693.1,
+
+
+----------- CONVERTING PIXELS FROM THE MAP TO A GAME POINT-------------
+When you have calibrated boundaries (worldXMin, worldXMax, worldYMin, worldYMax) and know the relative position of the point in the image (u, v, where u = px / width, v = py / height, both 0–1, v grows downward), then the game coordinates are:
+text
+
+x = worldXMin + u * (worldXMax - worldXMin)
+y = worldYMax - v * (worldYMax - worldYMin)
+
+Watch out for v: in the image y grows downward, but in the world y grows upward (north). Thats why for y the formula uses worldYMax - v * range, not worldYMin + v * range.

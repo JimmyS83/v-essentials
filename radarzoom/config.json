@@ -1,0 +1,51 @@
+{
+ "keys": {
+  "toggle": "m",
+  "zoomIn": "EQUALS",
+  "zoomOut": "MINUS",
+  "rotate": "r",
+  "logPosition": "k"
+ },
+ "radar": {
+  "width": 300,
+  "height": 300,
+  "marginX": 24,
+  "marginY": 24,
+  "gridStep": 250.0,
+  "zoomLevels": [120.0, 250.0, 500.0, 900.0, 1200.0, 1600.0, 2000.0, 2500.0],
+  "defaultZoomIndex": 1,
+  "cameraYawSign": 1
+ },
+ "blips": {
+  "scale": 2.0,
+  "self": 6,
+  "player": 6,
+  "edgeMarker": 12,
+  "edgeShape": "arrow",
+  "arrowFile": "radar_arrow.png"
+ },
+ "players": {
+  "updateMs": 1000,
+  "smoothing": true
+ },
+ "show": {
+  "playerNames": false,
+  "maxPlayerLabels": 6,
+  "gridWhenNorth": false
+ },
+ "label": {
+  "fontFamily": "Roboto",
+  "fontStyle": "Light",
+  "fontSize": 14.0,
+  "shadow": true
+ },
+ "map": {
+  "enabled": true,
+  "imageFile": "radar_map.png",
+  "alpha": 255,
+  "worldXMin": -2231.1,
+  "worldXMax": 1568.9,
+  "worldYMin": -2032.9,
+  "worldYMax": 1693.1
+ }
+}

@@ -1,0 +1,105 @@
+RADAR SETTINGS – description of values in config.json
+============================================================
+
+General
+- config.json is regular JSON: texts in double quotes, no trailing comma after the last item.
+- Missing keys are filled in with default values from the script, so you only need to keep what you change.
+- Config is loaded after resource files are downloaded. After editing, restart the resource.
+- The resource must run on the server (contains server.js) and both scripts must be in meta.xml.
+- Coordinates are game coordinates: X to the right (east), Y up (north).
+
+keys – keys
+-----------
+Enter the key name without the SDLK_ prefix, e.g. "m", "r", "F5", "EQUALS", "MINUS".
+toggle  (default: "m")
+    Turns the radar on / off.
+zoomIn  (default: "EQUALS")
+    Zoom in (smaller radar range).
+zoomOut  (default: "MINUS")
+    Zoom out (larger radar range).
+rotate  (default: "r")
+    Toggles radar rotation according to the direction the character is facing (off = north up).
+logPosition  (default: "k")
+    Prints the player position to chat and log (map calibration helper: worldXMin and co.).
+
+radar – appearance and range
+----------------------------
+width  (default: 300)
+    Radar width in pixels.
+height  (default: 300)
+    Radar height in pixels (in circular rotation mode the width is used, keep both the same).
+marginX  (default: 24)
+    Offset from the right screen edge in pixels.
+marginY  (default: 24)
+    Offset from the bottom screen edge in pixels.
+gridStep  (default: 250.0)
+    Distance between grid lines in world units (grid only in north-up mode). At large zoom-out the grid thins itself
+    (at most about 6 lines per axis).
+zoomLevels  (default: [120.0, 250.0, 500.0, 900.0])
+    Radar ranges in world units, from nearest to farthest (smaller number = more zoomed in).
+defaultZoomIndex  (default: 1)
+    Which range is used after start (0 = first in the list).
+cameraYawSign  (default: 1)
+    1 or -1. If the dots rotate in the opposite direction when the character turns, flip this.
+
+blips – size and shape of dots
+-------------------------------
+scale  (default: 1.0)
+    Common multiplier for the size of all dots (players, own position, arrows). 1.5 = half again as big.
+self  (default: 6)
+    Base size of the own position dot in pixels. The dot colour is your player colour (v.colour, as in v-scoreboard), green without it.
+player  (default: 6)
+    Base size of other players dots in pixels.
+edgeMarker  (default: 12)
+    Size of the arrow (or square) marking players out of range, stuck to the radar edge.
+edgeShape  (default: "arrow")
+    "arrow" = arrow (triangle) pointing from the radar center to the target, "square" = just a smaller square.
+arrowFile  (default: "radar_arrow.png")
+    Arrow image (white triangle pointing up, will be tinted with the dot colour). Must be in meta.xml.
+
+players – other players (data from server)
+-----------------------------------------
+updateMs  (default: 1000)
+    How often (in milliseconds) the server sends player positions to clients. Read by the server at resource start (minimum 100).
+    Smaller number = more precise positions, but more traffic. With players.smoothing, 1000 is enough.
+smoothing  (default: true)
+    Between two packets the player dot moves smoothly according to their speed, so at a 1000 ms interval it doesnt jump.
+    On a sudden direction change the position is corrected only with the next packet.
+
+show – what is displayed
+------------------------
+playerNames  (default: true)
+    Write other players names in their colour (only when inside the radar, not written at the edge). false = no player names (faster).
+maxPlayerLabels  (default: 6)
+    At most this many player names are written at once: always the ones nearest to you. The rest stay only as dots (or arrows).
+    Writing text is the most demanding part of drawing, so a smaller number = less load.
+gridWhenNorth  (default: true)
+    Draw the grid in north-up mode.
+
+label – label font
+------------------
+fontFamily  (default: "Roboto")
+    Label font name (same as in v-nametags).
+fontStyle  (default: "Light")
+    Font style (e.g. "Light", "Regular").
+fontSize  (default: 12.0)
+    Label font size.
+shadow  (default: true)
+    Shadow under the text (better readability). false = faster text drawing, the text isnt written twice.
+
+map – background map
+--------------------
+enabled  (default: true)
+    Enable the background map (false = no map, images arent loaded either).
+imageFile  (default: "radar_map.png")
+    Map image (PNG, north up). Must be in meta.xml as <file type="client" ... />.
+alpha  (default: 200)
+    Map transparency 0 to 255 (255 = fully opaque).
+worldXMin / worldXMax / worldYMin / worldYMax
+    Calibration: game coordinates corresponding to the left / right / bottom / top edge of the image.
+maskFile  (default: "radar_mask.png")
+    Circular frame image. In rotation mode it covers the corners of the rotated map and makes the radar circular (must be in meta.xml).
+    Without it, in rotation mode the map is not drawn, only the dots remain.
+
+Note: positions of other players are sent by the server (server.js in this resource), so the radar also shows players who are far away.
+They are sent only to those who have the radar on. Players are distinguished on the radar by name, so players with the same name don't see each other.

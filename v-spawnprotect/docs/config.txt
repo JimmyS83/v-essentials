@@ -1,0 +1,111 @@
+v-spawnprotect - config.json parameter reference
+================================================
+
+General
+  - The file is in JSON format (no comments, no trailing comma after the last item).
+  - Restart the resource after changing it.
+  - Missing parameters are filled in by the server with default values and the file is saved.
+    The exception is "font", which is not added to the file.
+
+
+Protection method
+-----------------
+
+protectionMethod        string, default "area"
+  "area"   protection applies while the player is inside a protected area
+  "timer"  protection applies for the specified time after spawning, areas are not checked
+  "both"   both, the player is protected if at least one applies
+  An unknown value is replaced with "area".
+
+
+Timer (modes "timer" and "both")
+--------------------------------
+
+timerDuration           number, seconds, default 5
+  Length of protection after spawning. A new spawn restarts the timer.
+
+timerApplyDelay         number, milliseconds, default 500
+  Delay after spawning before the client enables invulnerability.
+  Increase if the game crashes after respawn.
+  On the first protection after joining, 3000 ms is always waited (safety in code),
+  so the actual protection is shorter by that time.
+
+
+Nametag highlighting (all modes)
+--------------------------------
+
+highlightNametag        true/false, default true
+  Colours the protected players name.
+
+highlightColour         array [R, G, B], 0-255, default [255, 0, 0]
+  Name colour during protection.
+
+builtInNametags         true/false, default true
+  true   the colour is also sent for GTAC built-in nametags
+  false  use only with v-nametags, no network events for the name are sent
+
+recolourDelays          array of numbers, milliseconds, default [700, 2000]
+  When to recolour the name after spawning (the colour from the spawn moment
+  may be overwritten by something). [] = do not recolour again.
+  In "timer" and "both" modes, values equal to or longer than timerDuration are
+  ignored. In "area" mode it is used when a player respawns while still
+  highlighted, and all values apply.
+
+
+Protected areas (modes "area" and "both")
+-----------------------------------------
+
+spawnProtectionAreas    array of areas, default []
+  One area: [game, [x, y, z], radius, ivGamemode]
+    game        identifier, e.g. "gta:vc", or the game number
+                https://wiki.gtaconnected.com/GameIdentifiers
+    [x, y, z]   centre of the area
+    radius      distance from the centre
+    ivGamemode  only meaningful in GTA IV, ignored elsewhere
+  Position is checked once per second. After spawning, area protection
+  waits 3 seconds.
+
+
+Other
+-----
+
+canSpawnVehiclesInProtectedArea   true/false, default false
+  Allows other resources to spawn vehicles (e.g. /veh) during protection.
+  The resource only passes this value via export; the ban must be enforced
+  by the other script. In "timer" mode it applies to timer protection.
+
+showSpawnProtectionMessage        true/false, default true
+  Shows "SPAWN PROTECTION ENABLED" at the bottom of the screen once the
+  invulnerability is really applied (after the delay following a spawn).
+
+font                              number, default 20
+  Font size of this message. 0 means the default.
+
+
+Settings in the code (not in config.json)
+-----------------------------------------
+
+server.js
+  configFileName                  "config.json"
+    Name of the config file.
+  spawnLookupDelay                100 ms
+    Delay after OnPedSpawn before the server looks up the player's client.
+  Name colour after protection    value of "v.colour" on the client
+    (set by another resource, e.g. v-playercolours), otherwise white.
+
+client.js
+  spawnProtectionCheckInterval    1000 ms
+    How often the area position is checked ("area" and "both").
+  areaSpawnDelay                  3000 ms
+    Wait before touching the ped after area mode starts, after a respawn
+    without an active timer, and for the first timer protection.
+  useProofsOnClassicGames         true
+    false = no invulnerability on GTA III/VC/SA (if the game crashes).
+  spawnProtectionMessageText      "SPAWN PROTECTION ENABLED"
+  spawnProtectionMessageColour    COLOUR_ORANGE
+  Message position                bottom centre, 60 px above the screen edge
+    (in drawProtectionMessage).
+  Message font                    pricedown.ttf, fallback Roboto Light
+    (in createMessageFonts).
+  Protected damage types          bullet, fire, explosion, collision, melee
+    (in setInvulnerable).

@@ -9,7 +9,7 @@
 * Spawn protection is enabled!
 
 ### Config
-*Configuration is in JSON format. Manual changes will be overwritten when the resource stops*
+*Configuration is in JSON format (config.json). Restart the resource after changing it. All settings are described in docs/config.txt*
 * spawnProtectionAreas = (Array) list of protected areas. Uses format: `[game-identifier-string, position-array, range, iv-gamemode]`
 * canSpawnVehiclesInProtectedArea = (Bool) whether or not to allow /veh usage in a spawn protection area
 * showSpawnProtectionMessage = (Bool) whether or not to show the "SPAWN PROTECTION ENABLED" message at the bottom of the screen when in a protected area

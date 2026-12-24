@@ -41,133 +41,302 @@ let gameIdentifiers = [
 
 // ----------------------------------------------------------------------------
 
-let spawnProtectionCheckInterval = 100; // Milliseconds between checks for being in a spawn protection area
+const timerNetworkEventName = "v.spawnprotect.timer";
+const areaNetworkEventName = "v.spawnprotect.area";
+const nametagNetworkEventName = "v.spawnprotect.nametag";
 
-let spawnProtectionMessageEnabled = true;
+let spawnProtectionCheckInterval = 1000; // Milliseconds between area checks (area/both only)
+const areaSpawnDelay = 3000; // Never touch the ped right after startup/spawn
+let useProofsOnClassicGames = true; // Set to false to disable spawn protection on GTA III/VC/SA if the game crashes
+
 let spawnProtectionMessageFont = null;
+let spawnProtectionFallbackFont = null;
 let spawnProtectionMessageText = `SPAWN PROTECTION ENABLED`;
 let spawnProtectionMessageColour = COLOUR_ORANGE;
+
+let timerActive = false;
+let inArea = false;
+let appliedState = false; // What the current ped really has
+let readyAt = 0; // Don't touch the ped before this time
+let pendingSync = null;
+let firstTimerSpawn = true;
+let areaModeStarted = false;
+let protectedAreas = []; // [{ position, range, ivGamemode }] for the current game only
+const highlightedNames = new Map(); // player name -> nametag colour, only while protected
 
 // ----------------------------------------------------------------------------
 
 bindEventHandler("OnResourceStart", thisResource, (event, resource) => {
-    exportFunction("isPlayerInSpawnProtectionArea", isPlayerInSpawnProtectionArea);
-    exportFunction("canSpawnVehiclesInProtectedArea", canSpawnVehiclesInProtectedArea);
-    spawnProtectionMessageFont = lucasFont.createDefaultFont(14.0, "Roboto", "Light");
+	exportFunction("isPlayerInSpawnProtectionArea", isPlayerProtected);
+	exportFunction("canSpawnVehiclesInProtectedArea", canSpawnVehiclesInProtectedArea);
 });
 
 // ----------------------------------------------------------------------------
 
 bindEventHandler("OnResourceReady", thisResource, (event, resource) => {
-    triggerNetworkEvent(configNetworkEventName);
+	triggerNetworkEvent(configNetworkEventName);
+});
+
+// ----------------------------------------------------------------------------
+
+bindEventHandler("OnResourceStop", thisResource, (event, resource) => {
+	if (appliedState && localPlayer != null) {
+		setInvulnerable(false);
+	}
 });
 
 // ----------------------------------------------------------------------------
 
 addNetworkHandler(configNetworkEventName, (configText) => {
-    scriptConfig = JSON.parse(configText);
-    if (scriptConfig == null) {
-        console.error(`[${thisResource.name}] Could not parse config received from server`);
-        return false;
-    }
+	scriptConfig = JSON.parse(configText);
+	if (scriptConfig == null) {
+		console.error(`[${thisResource.name}] Could not parse config received from server`);
+		return false;
+	}
 
-    fixMissingConfigStuff();
+	if (scriptConfig.showSpawnProtectionMessage) {
+		createMessageFonts();
+		addEventHandler("OnDrawnHUD", drawProtectionMessage);
+	}
+
+	// A ped that appears later than the nametag event gets the colour when it shows up
+	if (scriptConfig.highlightNametag && scriptConfig.builtInNametags) {
+		addEventHandler("OnPedSpawn", (event, ped) => recolourPed(ped));
+		addEventHandler("OnElementStreamIn", (event, element) => recolourPed(element));
+	}
+
+	// Nothing below exists in "timer" mode: no area list, no interval
+	if (scriptConfig.protectionMethod != "timer") {
+		startAreaMode();
+	}
 });
 
 // ----------------------------------------------------------------------------
 
-let spawnProtected = null;
-let inSpawnProtectionArea = false; // Updated every spawnProtectionCheckInterval
+addNetworkHandler(timerNetworkEventName, (enabled) => {
+	timerActive = enabled;
 
-addEventHandler("OnDrawnHUD", function (event, deltaTime) {
-    if (inSpawnProtectionArea) {
-        if (scriptConfig.showSpawnProtectionMessage == true) {
-            if (spawnProtectionMessageFont != null) {
-                spawnProtectionMessageFont.render(spawnProtectionMessageText, [0, game.height - 30], game.width, 0.5, 0.0, spawnProtectionMessageFont.size, spawnProtectionMessageColour, true, true, false, true);
-            }
-        }
-    }
+	if (enabled) {
+		let delay = (scriptConfig != null) ? scriptConfig.timerApplyDelay : 500;
+		readyAt = Date.now() + (firstTimerSpawn ? areaSpawnDelay : delay);
+		firstTimerSpawn = false;
+		appliedState = false; // Fresh ped
+	}
+
+	syncProtection();
 });
 
 // ----------------------------------------------------------------------------
 
-setInterval(function () {
-    let state = isPlayerInSpawnProtectionArea();
-    inSpawnProtectionArea = state;
+addNetworkHandler(nametagNetworkEventName, (name, colour, enabled) => {
+	if (enabled) {
+		highlightedNames.set(name, colour);
+	} else {
+		highlightedNames.delete(name);
+	}
 
-    if (localPlayer == null || spawnProtected === state) {
-        return;
-    }
-
-    if (typeof natives != "undefined") {
-        natives.setCharProofs(localPlayer, state, state, state, state, state);
-    } else if (game.game == V_GAME_MAFIA_TWO) {
-        localPlayer.invulnerable = state;
-    } else {
-        return;
-    }
-
-    spawnProtected = state;
-}, spawnProtectionCheckInterval);
+	let client = getClients().find((other) => other.name == name);
+	if (client != null) {
+		setBuiltInNametag(client.player, name, colour);
+	}
+});
 
 // ----------------------------------------------------------------------------
 
-function isPlayerInSpawnProtectionArea() {
-    if (scriptConfig == null) {
-        return false;
-    }
+function recolourPed(element) {
+	// Cheapest tests first: this runs for every element that streams in
+	if (highlightedNames.size == 0 || element == null || !element.isType(ELEMENT_PLAYER)) {
+		return;
+	}
 
-    if (localPlayer == null) {
-        return false;
-    }
+	let client = getClients().find((other) => other.player == element);
+	if (client != null && highlightedNames.has(client.name)) {
+		setBuiltInNametag(element, client.name, highlightedNames.get(client.name));
+	}
+}
 
-    let playerPosition = localPlayer.position;
-    for (let i in scriptConfig.spawnProtectionAreas) {
-        if (doesGameMatch(scriptConfig.spawnProtectionAreas[i][0], game.game)) {
-            let areaPosition = scriptConfig.spawnProtectionAreas[i][1];
-            if (Array.isArray(areaPosition)) {
-                areaPosition = new Vec3(areaPosition[0], areaPosition[1], areaPosition[2]);
-            }
+// ----------------------------------------------------------------------------
 
-            if (playerPosition.distance(areaPosition) <= scriptConfig.spawnProtectionAreas[i][2]) {
-                if (game.game == V_GAME_GTA_IV) {
-                    if (scriptConfig.spawnProtectionAreas[i][3] == game.ivGamemode) {
-                        return true;
-                    }
-                } else {
-                    return true;
-                }
-            }
-        }
-    }
+function setBuiltInNametag(ped, name, colour) {
+	if (ped != null && ped != localPlayer && typeof ped.setNametag == "function") {
+		ped.setNametag(name, colour);
+	}
+}
 
-    return false;
+// ----------------------------------------------------------------------------
+
+// Brings the ped in line with timerActive/inArea. Runs only on changes
+function syncProtection() {
+	if (pendingSync != null) {
+		clearTimeout(pendingSync);
+		pendingSync = null;
+	}
+
+	let wanted = timerActive || inArea;
+	if (wanted == appliedState) {
+		return;
+	}
+
+	let wait = readyAt - Date.now();
+	try {
+		if (wait <= 0 && localPlayer != null && localPlayer.health > 0) {
+			setInvulnerable(wanted);
+			appliedState = wanted;
+			return;
+		}
+	} catch (err) {
+		// The ped isn't spawned yet (or was just removed)
+	}
+
+	pendingSync = setTimeout(syncProtection, Math.max(250, wait));
+}
+
+// ----------------------------------------------------------------------------
+
+function setInvulnerable(state) {
+	if (game.game == V_GAME_GTA_IV) {
+		if (typeof natives != "undefined" && typeof natives.setCharProofs == "function") {
+			natives.setCharProofs(localPlayer, state, state, state, state, state);
+		}
+	} else if (game.game == V_GAME_MAFIA_TWO) {
+		localPlayer.invulnerable = state;
+	} else if (game.game <= V_GAME_GTA_SA && useProofsOnClassicGames && typeof localPlayer.setProofs == "function") {
+		localPlayer.setProofs(state, state, state, state, state);
+	}
+}
+
+// ----------------------------------------------------------------------------
+
+function createMessageFonts() {
+	let size = scriptConfig.font || 20.0; // výchozí velikost fontu
+
+	try {
+		let fontFile = openFile("pricedown.ttf", false);
+		if (fontFile != null) {
+			spawnProtectionMessageFont = lucasFont.createFont(fontFile, size);
+			fontFile.close();
+		} else {
+			console.warn(`[${thisResource.name}] pricedown.ttf not found, using fallback font`);
+		}
+	} catch (e) {
+		console.error(`[${thisResource.name}] Could not create pricedown font: ${e}`);
+	}
+
+	try {
+		spawnProtectionFallbackFont = lucasFont.createDefaultFont(size, "Roboto", "Light");
+	} catch (e) {
+		console.error(`[${thisResource.name}] Could not create fallback font: ${e}`);
+	}
+}
+
+// ----------------------------------------------------------------------------
+
+function drawProtectionMessage(event, deltaTime) {
+	if (!timerActive && !inArea) {
+		return;
+	}
+
+	let font = spawnProtectionMessageFont || spawnProtectionFallbackFont;
+	if (font != null) {
+		font.render(spawnProtectionMessageText, [0, game.height - 60], game.width, 0.5, 0.0, font.size, spawnProtectionMessageColour, true, true, false, true);
+	}
+}
+
+// ----------------------------------------------------------------------------
+// Area method
+// ----------------------------------------------------------------------------
+
+function startAreaMode() {
+	if (areaModeStarted) {
+		return;
+	}
+	areaModeStarted = true;
+
+	// Filtered and converted once, so the periodic check allocates nothing
+	protectedAreas = scriptConfig.spawnProtectionAreas
+		.filter((area) => doesGameMatch(area[0], game.game))
+		.map((area) => ({
+			position: Array.isArray(area[1]) ? new Vec3(area[1][0], area[1][1], area[1][2]) : area[1],
+			range: area[2],
+			ivGamemode: area[3],
+		}));
+
+	readyAt = Date.now() + areaSpawnDelay;
+
+	// A new ped has no proofs, even if the previous one had them
+	addEventHandler("OnPedSpawn", (event, ped) => {
+		if (ped != localPlayer) {
+			return;
+		}
+
+		if (!timerActive) {
+			readyAt = Date.now() + areaSpawnDelay;
+		}
+		appliedState = false;
+		syncProtection();
+	});
+
+	setInterval(checkArea, spawnProtectionCheckInterval);
+}
+
+// ----------------------------------------------------------------------------
+
+function checkArea() {
+	let state = false;
+	try {
+		state = isInProtectedArea();
+	} catch (err) {
+		return; // No ped at the moment, try again on the next tick
+	}
+
+	if (state == inArea) {
+		return;
+	}
+
+	inArea = state;
+	if (scriptConfig.highlightNametag) {
+		triggerNetworkEvent(areaNetworkEventName, state);
+	}
+	syncProtection();
+}
+
+// ----------------------------------------------------------------------------
+
+function isInProtectedArea() {
+	if (localPlayer == null) {
+		return false;
+	}
+
+	let playerPosition = localPlayer.position;
+	for (let i = 0; i < protectedAreas.length; i++) {
+		let area = protectedAreas[i];
+		if (playerPosition.distance(area.position) <= area.range) {
+			if (game.game != V_GAME_GTA_IV || area.ivGamemode == game.ivGamemode) {
+				return true;
+			}
+		}
+	}
+
+	return false;
+}
+
+// ----------------------------------------------------------------------------
+// Exports
+// ----------------------------------------------------------------------------
+
+// Exported as isPlayerInSpawnProtectionArea, so other resources keep working
+function isPlayerProtected() {
+	return timerActive || inArea;
 }
 
 // ----------------------------------------------------------------------------
 
 function canSpawnVehiclesInProtectedArea() {
-    if (scriptConfig == null) {
-        return false;
-    }
+	if (scriptConfig == null) {
+		return false;
+	}
 
-    return scriptConfig.canSpawnVehiclesInProtectedArea;
-}
-
-// ----------------------------------------------------------------------------
-
-function fixMissingConfigStuff() {
-    if (typeof scriptConfig.spawnProtectionAreas == "undefined") {
-        scriptConfig.spawnProtectionAreas = [];
-    }
-
-    if (typeof scriptConfig.canSpawnVehiclesInProtectedArea == "undefined") {
-        scriptConfig.canSpawnVehiclesInProtectedArea = false;
-    }
-
-    if (typeof scriptConfig.showSpawnProtectionMessage == "undefined") {
-        scriptConfig.showSpawnProtectionMessage = true;
-    }
+	return scriptConfig.canSpawnVehiclesInProtectedArea;
 }
 
 // ----------------------------------------------------------------------------

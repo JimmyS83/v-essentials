@@ -1,0 +1,79 @@
+v-spawnprotect - config.json parameter reference
+================================================
+
+General
+  - The file is in JSON format (no comments, no trailing comma after the last item).
+  - Restart the resource after changing it.
+  - Missing parameters are filled in by the server with default values and the file is saved.
+    The exception is "font", which is not added to the file.
+
+
+Protection method
+-----------------
+
+protectionMethod        string, default "area"
+  "area"   protection applies while the player is inside a protected area
+  "timer"  protection applies for the specified time after spawning, areas are not checked
+  "both"   both, the player is protected if at least one applies
+  An unknown value is replaced with "area".
+
+
+Timer (modes "timer" and "both")
+--------------------------------
+
+timerDuration           number, seconds, default 5
+  Length of protection after spawning. A new spawn restarts the timer.
+
+timerApplyDelay         number, milliseconds, default 500
+  Delay after spawning before the client enables invulnerability.
+  Increase if the game crashes after respawn.
+  On the first protection after joining, 3000 ms is always waited (safety in code),
+  so the actual protection is shorter by that time.
+
+
+Nametag highlighting (all modes)
+--------------------------------
+
+highlightNametag        true/false, default true
+  Colours the protected players name.
+
+highlightColour         array [R, G, B], 0-255, default [255, 0, 0]
+  Name colour during protection.
+
+builtInNametags         true/false, default true
+  true   the colour is also sent for GTAC built-in nametags
+  false  use only with v-nametags, no network events for the name are sent
+
+recolourDelays          array of numbers, milliseconds, default [700, 2000]
+  When to recolour the name after spawning (the colour from the spawn moment
+  may be overwritten by something). Values equal to or longer than timerDuration
+  are ignored. [] = do not recolour again. Applies only to timer protection.
+
+
+Protected areas (modes "area" and "both")
+-----------------------------------------
+
+spawnProtectionAreas    array of areas, default []
+  One area: [game, [x, y, z], radius, ivGamemode]
+    game        identifier, e.g. "gta:vc", or the game number
+                https://wiki.gtaconnected.com/GameIdentifiers
+    [x, y, z]   centre of the area
+    radius      distance from the centre
+    ivGamemode  only meaningful in GTA IV, ignored elsewhere
+  Position is checked once per second. After spawning, area protection
+  waits 3 seconds.
+
+
+Other
+-----
+
+canSpawnVehiclesInProtectedArea   true/false, default false
+  Allows other resources to spawn vehicles (e.g. /veh) during protection.
+  The resource only passes this value via export; the ban must be enforced
+  by the other script. In "timer" mode it applies to timer protection.
+
+showSpawnProtectionMessage        true/false, default true
+  During protection, shows "SPAWN PROTECTION ENABLED" at the bottom of the screen.
+
+font                              number, default 20
+  Font size of this message.

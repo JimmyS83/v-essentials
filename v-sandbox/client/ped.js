@@ -93,7 +93,7 @@ function updateCivilianScale(civilian) {
 			civilianMatrix.setScale(new Vec3(scaleFactor, scaleFactor, scaleFactor));
 			let civilianPosition = civilian.position;
 			civilian.matrix = civilianMatrix;
-			civilian.position = new Vec3(civilianPosition.x, civilian.Position.y, civilianPosition.z + Math.round(scaleFactor));
+			civilian.position = new Vec3(civilianPosition.x, civilianPosition.y, civilianPosition.z + Math.round(scaleFactor));
 		}
 	}
 }
@@ -196,6 +196,11 @@ addCommandHandler("pedline", function (cmdName, params) {
 	let gap = (Number(splitParams[2]) || 2);
 	let tempCiv = null;
 
+	if (skin == null) {
+		message("That skin is invalid!", errorMessageColour);
+		return false;
+	}
+
 	// Make sure there aren't too many other peds nearby
 	//if((getCiviliansInRange(localPlayer.position, 50.0).length >= 50) && !client.administrator) {
 	//	message("There are already enough peds in the area!", errorMessageColour);
@@ -234,9 +239,10 @@ addCommandHandler("pedline", function (cmdName, params) {
 		for (let i = 1; i <= amount; i++) {
 			let position = getPosInFrontOfPos(localPlayer.position, localPlayer.heading, i * gap);
 			let heading = localPlayer.heading;
-			tempCiv = createCivilian(skin.model);
+			tempCiv = game.createPed(skin.model);
 			tempCiv.position = position;
 			tempCiv.heading = heading;
+			addToWorld(tempCiv);
 		}
 	}
 
@@ -268,10 +274,15 @@ addCommandHandler("pedgrid", function (cmdName, params) {
 	let rowGap = (Number(splitParams[4]) || 3);
 	let tempCiv = null;
 
+	if (skin == null) {
+		message("That skin is invalid!", errorMessageColour);
+		return false;
+	}
+
 	if (isConnected) {
 		for (let k = 1; k <= cols; k++) {
 			for (let i = 1; i <= rows; i++) {
-				let position = getPosInFrontOfPos(getPosToRightOfPos(localPlayer.position, localPlayer.heading, k * rowGap), localPlayer.heading, i * colGap);
+				let position = getPosInFrontOfPos(getPosToRightOfPos(localPlayer.position, localPlayer.heading, k * colGap), localPlayer.heading, i * rowGap);
 				let heading = localPlayer.heading;
 
 				if (game.game == V_GAME_GTA_IV) {
@@ -301,11 +312,12 @@ addCommandHandler("pedgrid", function (cmdName, params) {
 	} else {
 		for (let k = 1; k <= cols; k++) {
 			for (let i = 1; i <= rows; i++) {
-				let position = getPosInFrontOfPos(getPosToRightOfPos(localPlayer.position, localPlayer.heading, k * rowGap), localPlayer.heading, i * colGap);
+				let position = getPosInFrontOfPos(getPosToRightOfPos(localPlayer.position, localPlayer.heading, k * colGap), localPlayer.heading, i * rowGap);
 				let heading = localPlayer.heading;
-				tempCiv = game.createCivilian(skin.model);
+				tempCiv = game.createPed(skin.model);
 				tempCiv.position = position;
 				tempCiv.heading = heading;
+				addToWorld(tempCiv);
 			}
 		}
 	}
@@ -347,7 +359,7 @@ addCommandHandler("ped_wander", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} civilians to wander on path ${wanderPath} (using /${cmdName.toLowerCase()})`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} to wander on path ${wanderPath} (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} to wander on path ${wanderPath} (using /${cmdName.toLowerCase()})`;
 	}
 	outputSandboxMessage(outputText);
 	return true;
@@ -383,7 +395,7 @@ addCommandHandler("ped_delete", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `deleted ${civilians.length} peds.`;
 	} else {
-		outputText = `deleted a ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped (using /${cmdName.toLowerCase()})`;
+		outputText = `deleted a ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -419,7 +431,7 @@ addCommandHandler("ped_stay", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} civilians to ${(stayState) ? "stay in the same place" : " not stay in the same place"} (using /${cmdName.toLowerCase()})`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} to ${(stayState) ? "stay in the same place" : " not stay in the same place"} (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} to ${(stayState) ? "stay in the same place" : " not stay in the same place"} (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -464,7 +476,7 @@ addCommandHandler("ped_stamina", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} civilians stamina to ${stamina} (using /${cmdName.toLowerCase()})`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} stamina to ${stamina} (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} stamina to ${stamina} (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -483,7 +495,7 @@ addCommandHandler("ped_enterveh", function (cmdName, params) {
 
 	let civilians = getCiviliansFromParams(splitParams[0]);
 	let vehicles = getVehiclesFromParams(splitParams[1]);
-	let driver = Number(splitParams[1]) || 1;
+	let driver = (splitParams.length > 2) ? Number(splitParams[2]) || 0 : 1;
 
 	let outputText = ``;
 
@@ -508,7 +520,7 @@ addCommandHandler("ped_enterveh", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} peds to enter ${getProperVehiclePossessionText(splitParams[1])} ${getVehicleNameFromModelId(vehicles[0].modelIndex)} (using /${cmdName.toLowerCase()})`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped to enter ${getProperVehiclePossessionText(splitParams[1])} ${getVehicleNameFromModelId(vehicles[0].modelIndex)} (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped to enter ${getProperVehiclePossessionText(splitParams[1])} ${getVehicleNameFromModelId(vehicles[0].modelIndex)} (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -527,7 +539,7 @@ addCommandHandler("ped_lookatveh", function (cmdName, params) {
 
 	let civilians = getCiviliansFromParams(splitParams[0]);
 	let vehicles = getVehiclesFromParams(splitParams[1]);
-	let duration = Number(splitParams[1]) || 5000;
+	let duration = Number(splitParams[2]) || 5000;
 
 	let outputText = ``;
 
@@ -552,7 +564,7 @@ addCommandHandler("ped_lookatveh", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} peds to look at ${getProperVehiclePossessionText(splitParams[1])} ${getVehicleNameFromModelId(vehicles[0].modelIndex)} (using /${cmdName.toLowerCase()})`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped to look at ${getProperVehiclePossessionText(splitParams[1])} ${getVehicleNameFromModelId(vehicles[0].modelIndex)} (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped to look at ${getProperVehiclePossessionText(splitParams[1])} ${getVehicleNameFromModelId(vehicles[0].modelIndex)} (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -580,16 +592,12 @@ addCommandHandler("ped_exitveh", function (cmdName, params) {
 
 	if (isConnected) {
 		triggerNetworkEvent("sb.c.exitveh", getPedsIdsArray(civilians));
-	} else {
-		civilians.forEach(function (civilian) {
-			setCivilianStamina(civilian, stamina);
-		});
 	}
 
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} peds to exit their vehicle (using /${cmdName.toLowerCase()})`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped to exit its vehicle (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped to exit its vehicle (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -642,9 +650,9 @@ addCommandHandler("ped_staminadur", function (cmdName, params) {
 	}
 
 	if (civilians.length > 1) {
-		outputText = `set ${civilians.length} peds stamina to ${stamina} (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${civilians.length} peds stamina duration to ${String(staminaDuration)} (using /${cmdName.toLowerCase()})`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped's stamina to ${String(stamina)} (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped's stamina duration to ${String(staminaDuration)} (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -699,7 +707,7 @@ addCommandHandler("ped_torsorot", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} peds torso rotation to ${String(rotation)} (using /${cmdName.toLowerCase()})`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped's torso rotation to ${String(rotation)} (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped's torso rotation to ${String(rotation)} (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -742,7 +750,7 @@ addCommandHandler("ped_walkstyle", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} peds walk style to ${walkStyle} (using /${cmdName.toLowerCase()}`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped's walk style to ${String(walkStyle)} (using /${cmdName.toLowerCase()}`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped's walk style to ${String(walkStyle)} (using /${cmdName.toLowerCase()}`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -785,7 +793,7 @@ addCommandHandler("ped_armour", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} peds armour to ${String(armour)} (using /${cmdName.toLowerCase()})`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped's armour to ${String(armour)} (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped's armour to ${String(armour)} (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -830,7 +838,7 @@ addCommandHandler("ped_warpinveh", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `warped ${civilians.length} peds into the ${getProperVehiclePossessionText(splitParams[1])} ${getVehicleNameFromModelId(vehicles[0].modelIndex)} vehicle in the ${seatNames[seatId].toLowerCase()} seat (using /${cmdName.toLowerCase()})`;
 	} else {
-		outputText = `warped ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped into the ${getProperVehiclePossessionText(splitParams[1])} ${getVehicleNameFromModelId(vehicles[0].modelIndex)} vehicle in the ${seatNames[seatId].toLowerCase()} seat (using /${cmdName.toLowerCase()})`;
+		outputText = `warped ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped into the ${getProperVehiclePossessionText(splitParams[1])} ${getVehicleNameFromModelId(vehicles[0].modelIndex)} vehicle in the ${seatNames[seatId].toLowerCase()} seat (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -862,6 +870,11 @@ addCommandHandler("ped_syncer", function (cmdName, params) {
 		return false;
 	}
 
+	if (!getClientFromParams(clientName)) {
+		message("That player doesn't exist!", errorMessageColour);
+		return false;
+	}
+
 	if (isConnected) {
 		triggerNetworkEvent("sb.c.syncer", getPedsIdsArray(civilians), clientName);
 	}
@@ -869,7 +882,7 @@ addCommandHandler("ped_syncer", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} peds syncer to ${getClientFromParams(clientName).name} (using /${cmdName.toLowerCase()})`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped's syncer to ${getClientFromParams(clientName).name} (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped's syncer to ${getClientFromParams(clientName).name} (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -881,14 +894,14 @@ addCommandHandler("ped_syncer", function (cmdName, params) {
 
 addCommandHandler("ped_health", function (cmdName, params) {
 	if (isParamsInvalid(params)) {
-		message(`Command: /${cmdName} <ped> <rotation>`, syntaxMessageColour);
+		message(`Command: /${cmdName} <ped> <health>`, syntaxMessageColour);
 		return false;
 	}
 
 	let splitParams = params.split(" ");
 
 	let civilians = getCiviliansFromParams(splitParams[0]);
-	let armour = Number(splitParams[1]) || 100;
+	let health = Number(splitParams[1]) || 100;
 
 	let outputText = ``;
 
@@ -898,17 +911,17 @@ addCommandHandler("ped_health", function (cmdName, params) {
 	}
 
 	if (isConnected) {
-		triggerNetworkEvent("sb.c.armour", getPedsIdsArray(civilians), armour);
+		triggerNetworkEvent("sb.c.health", getPedsIdsArray(civilians), health);
 	} else {
 		civilians.forEach(function (civilian) {
-			civilian.armour = armour;
+			civilian.health = health;
 		});
 	}
 
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} peds health to ${String(health)} (using /${cmdName.toLowerCase()})`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped's health to ${String(health)} (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped's health to ${String(health)} (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -950,7 +963,7 @@ addCommandHandler("ped_jump", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `forced ${civilians.length} peds to jump`;
 	} else {
-		outputText = `forced ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped to jump (using /${cmdName.toLowerCase()})`;
+		outputText = `forced ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped to jump (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -988,14 +1001,14 @@ addCommandHandler("ped_walkfwd", function (cmdName, params) {
 	} else {
 		civilians.forEach(function (civilian) {
 			let position = getPosInFrontOfPos(civilian.position, civilian.heading, distance);
-			makeCivilianWalkTo(civilian, position.x, position.y, position.z);
+			makeCivilianWalkTo(civilian, position);
 		});
 	}
 
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} peds to walk forward ${String(distance)} meters.`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped to walk forward ${String(distance)} meters. (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped to walk forward ${String(distance)} meters. (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -1029,14 +1042,14 @@ addCommandHandler("ped_runfwd", function (cmdName, params) {
 	} else {
 		civilians.forEach(function (civilian) {
 			let position = getPosInFrontOfPos(civilian.position, civilian.heading, distance);
-			makeCivilianRunTo(civilian, position.x, position.y, position.z);
+			makeCivilianRunTo(civilian, position);
 		});
 	}
 
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} peds to run forward ${String(distance)} meters.`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped to run forward ${String(distance)} meters. (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped to run forward ${String(distance)} meters. (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -1081,14 +1094,14 @@ addCommandHandler("ped_sprintfwd", function (cmdName, params) {
 	} else {
 		civilians.forEach(function (civilian) {
 			let position = getPosInFrontOfPos(civilian.position, civilian.heading, distance);
-			makeCivilianSprintTo(civilian, position.x, position.y, position.z)
+			makeCivilianSprintTo(civilian, position)
 		});
 	}
 
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} peds to sprint forward ${String(distance)} meters.`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped to sprint forward ${String(distance)} meters. (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped to sprint forward ${String(distance)} meters. (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -1126,7 +1139,7 @@ addCommandHandler("ped_follow", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} peds to follow ${String((playerId == localClient.index) ? "them" : getClients()[playerId].name)} (using /${cmdName.toLowerCase()})`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped to follow ${String((playerId == localClient.index) ? "them" : getClients()[playerId].name)} (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped to follow ${String((playerId == localClient.index) ? "them" : getClients()[playerId].name)} (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -1135,7 +1148,7 @@ addCommandHandler("ped_follow", function (cmdName, params) {
 
 // ----------------------------------------------------------------------------
 
-addCommandHandler("ped_follow", function (cmdName, params) {
+addCommandHandler("ped_unfollow", function (cmdName, params) {
 	if (isParamsInvalid(params)) {
 		message(`Command: /${cmdName} <ped> <player name/id>`, syntaxMessageColour);
 		return false;
@@ -1164,7 +1177,7 @@ addCommandHandler("ped_follow", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} peds to stop following`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped to stop following`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped to stop following`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -1207,7 +1220,7 @@ addCommandHandler("ped_defend", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} peds to defend ${(playerId == localClient.index) ? "them" : String(getClients()[playerId].name)} (using /${cmdName.toLowerCase()})`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped to defend ${(playerId == localClient.index) ? "them" : String(getClients()[playerId].name)} (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped to defend ${(playerId == localClient.index) ? "them" : String(getClients()[playerId].name)} (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -1225,6 +1238,11 @@ addCommandHandler("ped_gun", function (cmdName, params) {
 	let splitParams = params.split(" ");
 
 	let civilians = getCiviliansFromParams(splitParams[0]);
+	if (splitParams.length < 2) {
+		message(`Command: /${cmdName} <ped> <weapon> [ammo] [hold 1/0]`, syntaxMessageColour);
+		return false;
+	}
+
 	let weapon = getWeaponFromParams(splitParams[1]);
 	let ammo = Number(splitParams[2]) || 100;
 	let holdGun = Number(splitParams[3]) || 1;
@@ -1260,7 +1278,7 @@ addCommandHandler("ped_gun", function (cmdName, params) {
 		if (weapon.hasAmmo) {
 			weaponAmmoOutput = `a ${weapon.name} with ${ammo} ammo`;
 		}
-		outputText = `gave ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped ${weaponAmmoOutput} (using /${cmdName.toLowerCase()})`;
+		outputText = `gave ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped ${weaponAmmoOutput} (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -1298,7 +1316,7 @@ addCommandHandler("ped_scale", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} peds scale to ${scaleFactor}`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped's scale to ${String(scaleFactor)} (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped's scale to ${String(scaleFactor)} (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -1515,7 +1533,7 @@ addCommandHandler("ped_stats", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} peds to act like ${statInfo}`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped to act like ${String(statInfo)} (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped to act like ${String(statInfo)} (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -1552,7 +1570,7 @@ addCommandHandler("ped_nogun", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `took ${civilians.length} peds weapons`;
 	} else {
-		outputText = `took ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped's weapons (using /${cmdName.toLowerCase()})`;
+		outputText = `took ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped's weapons (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -1575,7 +1593,7 @@ addCommandHandler("ped_god", function (cmdName, params) {
 	let splitParams = params.split(" ");
 
 	let civilians = getCiviliansFromParams(splitParams[0]);
-	let godMode = Number(splitParams[1]) || 1;
+	let godMode = (splitParams.length > 1) ? Number(splitParams[1]) || 0 : 1;
 
 	let outputText = ``;
 
@@ -1596,7 +1614,7 @@ addCommandHandler("ped_god", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `made ${civilians.length} peds ${(!!godMode) ? "invincible" : "not invincible"}`;
 	} else {
-		outputText = `made ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped ${String((!!godMode == 1) ? "invincible" : "not invincible")} (using /${cmdName.toLowerCase()})`;
+		outputText = `made ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped ${String((!!godMode == 1) ? "invincible" : "not invincible")} (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -1614,7 +1632,7 @@ addCommandHandler("ped_crouch", function (cmdName, params) {
 	let splitParams = params.split(" ");
 
 	let civilians = getCiviliansFromParams(splitParams[0]);
-	let crouchState = Number(splitParams[1]) || 1;
+	let crouchState = (splitParams.length > 1) ? Number(splitParams[1]) || 0 : 1;
 
 	let outputText = ``;
 
@@ -1634,7 +1652,7 @@ addCommandHandler("ped_crouch", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `made ${civilians.length} peds ${(!!crouchState) ? "crouch" : "stand up"}`;
 	} else {
-		outputText = `made ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped ${String((!!crouchState) ? "crouch" : "stand up")} (using /${cmdName.toLowerCase()})`;
+		outputText = `made ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped ${String((!!crouchState) ? "crouch" : "stand up")} (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -1658,7 +1676,7 @@ addCommandHandler("ped_waitstate", function (cmdName, params) {
 
 	let civilians = getCiviliansFromParams(splitParams[0]);
 	let waitState = Number(splitParams[1]) || 0;
-	let time = Number(splitParams[1]) || 10000;
+	let time = Number(splitParams[2]) || 10000;
 
 	let outputText = ``;
 
@@ -1676,9 +1694,9 @@ addCommandHandler("ped_waitstate", function (cmdName, params) {
 	}
 
 	if (civilians.length > 1) {
-		outputText = `set ${civilians.length} peds wait state to ${String(getPedWaitStateName(waitState, game.game))} for ${Sring(time)} milliseconds (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${civilians.length} peds wait state to ${String(getPedWaitStateName(waitState, game.game))} for ${String(time)} milliseconds (using /${cmdName.toLowerCase()})`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped wait state to ${String(getPedWaitStateName(waitState, game.game))} for ${String(time)} milliseconds (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped wait state to ${String(getPedWaitStateName(waitState, game.game))} for ${String(time)} milliseconds (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -1841,7 +1859,7 @@ addCommandHandler("ped_threat", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} peds to attack ${threatInfo}`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped to attack ${threatInfo} (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped to attack ${threatInfo} (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -1883,7 +1901,7 @@ addCommandHandler("ped_nothreat", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} peds to attack nobody`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped to attack nobody (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped to attack nobody (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -1925,7 +1943,7 @@ addCommandHandler("ped_aimatme", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} peds to point their guns at themself`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped to point their guns at themself (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped to point their guns at themself (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -1971,9 +1989,9 @@ addCommandHandler("ped_aimatciv", function (cmdName, params) {
 	}
 
 	if (civilians.length > 1) {
-		outputText = `set ${civilians.length} peds to aim their guns at ${getProperCivilianPossessionText(splitParams[1])} ${getCivilianName(civilians[1].skin)} ped`;
+		outputText = `set ${civilians.length} peds to aim their guns at ${getProperCivilianPossessionText(splitParams[1])} ${(getSkinFromParams(String(civilians2[0].modelIndex), game.game) || { name: String(civilians2[0].modelIndex) }).name} ped`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped to aim their guns at ${getProperCivilianPossessionText(splitParams[1])} ${getCivilianName(civilians[1].skin)} ped (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped to aim their guns at ${getProperCivilianPossessionText(splitParams[1])} ${(getSkinFromParams(String(civilians2[0].modelIndex), game.game) || { name: String(civilians2[0].modelIndex) }).name} ped (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -2022,7 +2040,7 @@ addCommandHandler("ped_aimatveh", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} peds to aim their guns at ${getProperVehiclePossessionText(splitParams[1])} ${(getVehicleModelFromParams(String(vehicles[0].modelIndex), game.game) || { name: String(vehicles[0].modelIndex) }).name}`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped to aim their guns at ${getProperVehiclePossessionText(splitParams[1])} ${(getVehicleModelFromParams(String(vehicles[0].modelIndex), game.game) || { name: String(vehicles[0].modelIndex) }).name} (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped to aim their guns at ${getProperVehiclePossessionText(splitParams[1])} ${(getVehicleModelFromParams(String(vehicles[0].modelIndex), game.game) || { name: String(vehicles[0].modelIndex) }).name} (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -2042,6 +2060,11 @@ addCommandHandler("ped_aimatplr", function (cmdName, params) {
 	let civilians = getCiviliansFromParams(splitParams[0]);
 	let targetClient = getClientFromParams(splitParams.slice(1).join(" "));
 
+	if (!targetClient || targetClient.player == null) {
+		message("That player doesn't exist!", errorMessageColour);
+		return false;
+	}
+
 	let outputText = ``;
 
 	if (civilians.length == 0) {
@@ -2058,7 +2081,7 @@ addCommandHandler("ped_aimatplr", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} peds to aim their guns at ${targetClient.name}`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped to aim their guns at ${targetClient.name}`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped to aim their guns at ${targetClient.name}`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -2100,7 +2123,7 @@ addCommandHandler("ped_hailtaxi", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `set ${civilians.length} peds to hail a taxi (using /${cmdName.toLowerCase()})`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped to hail a taxi (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped to hail a taxi (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -2142,7 +2165,7 @@ addCommandHandler("ped_resurrect", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `resurrected ${civilians.length} peds (using /${cmdName.toLowerCase()})`;
 	} else {
-		outputText = `resurrected ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped (using /${cmdName.toLowerCase()})`;
+		outputText = `resurrected ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -2185,7 +2208,7 @@ addCommandHandler("ped_coll", function (cmdName, params) {
 	if (civilians.length > 1) {
 		outputText = `turned ${civilians.length} peds collisions ${(!!collisionsEnabled) ? "on" : "off"} (using /${cmdName.toLowerCase()})`;
 	} else {
-		outputText = `turned ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped collision ${(!!collisionsEnabled) ? "on" : "off"} (using /${cmdName.toLowerCase()})`;
+		outputText = `turned ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].modelIndex), game.game) || { name: String(civilians[0].modelIndex) }).name} ped collision ${(!!collisionsEnabled) ? "on" : "off"} (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -2204,7 +2227,8 @@ function getCiviliansFromParams(params = "") {
 		case "new":
 		case "newest":
 		case "l":
-			selected.push(civilians[civilians.length - 1]);
+			// The list is not ordered by creation, the newest ped has the highest ID
+			selected.push(civilians.reduce((newest, ped) => ((newest == null || ped.id > newest.id) ? ped : newest), null));
 			break;
 
 		case "n":
@@ -2226,7 +2250,6 @@ function getCiviliansFromParams(params = "") {
 			selected = civilians;
 			break;
 
-		case "r":
 		case "random":
 		case "any":
 			selected.push(getRandomCivilian());
@@ -2240,6 +2263,13 @@ function getCiviliansFromParams(params = "") {
 	}
 
 	return selected.filter((civilian) => civilian != null);
+}
+
+// ----------------------------------------------------------------------------
+
+function getRandomCivilian() {
+	let civilians = getCivilians();
+	return civilians[Math.floor(Math.random() * civilians.length)];
 }
 
 // ----------------------------------------------------------------------------

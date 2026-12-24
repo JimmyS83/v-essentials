@@ -1,4 +1,4 @@
-﻿// ----------------------------------------------------------------------------
+// ----------------------------------------------------------------------------
 
 addCommandHandler("time", function (command, params) {
 	if (game.game == V_GAME_MAFIA_ONE) {
@@ -57,7 +57,7 @@ addCommandHandler("garage", function (command, params) {
 	let outputText = ``;
 
 	let garageId = getGarageIdFromParams(params);
-	if (!garageId) {
+	if (garageId === false) {
 		message(`That garage doesn't exist!`, errorMessageColour);
 		return false;
 	}
@@ -247,14 +247,18 @@ addCommandHandler("civdensity", function (command, params) {
 	}
 
 	let splitParams = params.split(" ");
-	let civilianDensity = Number(splitParams[0]) || game.civilianDensity;
+	let density = Number(splitParams[0]);
+	if (isNaN(density) || density < 0) {
+		message(`The density must be a number of 0 or more!`, errorMessageColour);
+		return false;
+	}
 
 	if (isConnected) {
-		triggerNetworkEvent("sb.w.civiliandensity", civilianDensity);
+		triggerNetworkEvent("sb.w.civiliandensity", density);
 	} else {
-		civilianDensity[game.game] = civilianDensity;
-		game.pedDensity = civilianDensity;
-		message("Civilian density has been set to " + String(civilianDensity), gameAnnounceColour);
+		civilianDensity[game.game] = density;
+		game.civilianDensity = density;
+		message("Civilian density has been set to " + String(density), gameAnnounceColour);
 	}
 	return true;
 });
@@ -273,20 +277,24 @@ addCommandHandler("trafficdensity", function (command, params) {
 	}
 
 	if (isParamsInvalid(params)) {
-		message("Traffic density is currently " + String(game.civilianDensity), gameAnnounceColour);
+		message("Traffic density is currently " + String(game.trafficDensity), gameAnnounceColour);
 		message("To set the traffic density, use /" + String(command) + " <amount>", syntaxMessageColour);
 		return false;
 	}
 
 	let splitParams = params.split(" ");
-	let trafficDensity = Number(splitParams[0]) || game.trafficDensity;
+	let density = Number(splitParams[0]);
+	if (isNaN(density) || density < 0) {
+		message(`The density must be a number of 0 or more!`, errorMessageColour);
+		return false;
+	}
 
 	if (isConnected) {
-		triggerNetworkEvent("sb.w.trafficdensity", trafficDensity);
+		triggerNetworkEvent("sb.w.trafficdensity", density);
 	} else {
-		civilianDensity[game.game] = trafficDensity;
-		game.civilianDensity = trafficDensity;
-		message(`Traffic density has been set to ${trafficDensity}`, gameAnnounceColour);
+		trafficDensity[game.game] = density;
+		game.trafficDensity = density;
+		message(`Traffic density has been set to ${density}`, gameAnnounceColour);
 	}
 	return true;
 });
@@ -360,7 +368,6 @@ addNetworkHandler("sb.w.minutedur", function (minuteDuration) {
 		return false;
 	}
 
-	timeMinuteDuration[game.game] = minuteDuration;
 	game.time.minuteDuration = minuteDuration
 });
 
@@ -967,3 +974,20 @@ addCommandHandler("cam_restore", function (cmdName, params) {
 });
 
 // ----------------------------------------------------------------------------
+
+// ----------------------------------------------------------------------------
+
+addNetworkHandler("sb.w.civiliandensity", function (density) {
+	game.civilianDensity = density;
+});
+
+addNetworkHandler("sb.w.trafficdensity", function (density) {
+	game.trafficDensity = density;
+});
+
+addNetworkHandler("sb.w.planes", function (state) {
+	planesEnabled[game.game] = state;
+	if (typeof setPlanesEnabled == "function") {
+		setPlanesEnabled(state);
+	}
+});

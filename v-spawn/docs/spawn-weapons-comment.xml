@@ -1,0 +1,37 @@
+<!--
+	v-spawn spawnWeapons (config.json) - GTA Vice City weapon IDs, format [weaponId, ammo]:
+	 0 = Fist (melee, ammo does not matter)
+	 1 = Brass Knuckles (melee, ammo does not matter)
+	 2 = Screwdriver (melee, ammo does not matter)
+	 3 = Golf Club (melee, ammo does not matter)
+	 4 = Nitestick (melee, ammo does not matter)
+	 5 = Knife (melee, ammo does not matter)
+	 6 = Baseball Bat (melee, ammo does not matter)
+	 7 = Hammer (melee, ammo does not matter)
+	 8 = Meat Cleaver (melee, ammo does not matter)
+	 9 = Machete (melee, ammo does not matter)
+	10 = Katana (melee, ammo does not matter)
+	11 = Chainsaw (melee, ammo does not matter)
+	12 = Grenade (thrown)
+	13 = Remote Grenade (thrown)
+	14 = Teargas (thrown)
+	15 = Molotov Cocktail (thrown)
+	16 = Missile
+	17 = Colt .45
+	18 = Python
+	19 = Shotgun
+	20 = Spaz Shotgun
+	21 = Stubby Shotgun
+	22 = Tec-9
+	23 = Uzi
+	24 = Ingram
+	25 = MP5
+	26 = M4
+	27 = Ruger
+	28 = Sniper Rifle
+	29 = Laser Sniper
+	30 = RPG
+	31 = Flame Thrower
+	32 = M60
+	33 = Minigun
+-->

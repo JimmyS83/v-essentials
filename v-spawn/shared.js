@@ -76,6 +76,10 @@ let mafiaTwoSpawnPoints = {
 // ----------------------------------------------------------------------------
 
 function getRandomSkin(gameId) {
+	let list = skins[gameId];
+	if (gameId == V_GAME_GTA_VC) {
+		list = list.filter(skin => skin[0] <= 108); // skip special character models - try to prevent spawn crashes
+	}
 	return skins[gameId][Math.floor(Math.random() * skins[gameId].length)][0];
 }
 

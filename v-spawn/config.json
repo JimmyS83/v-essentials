@@ -1,0 +1,30 @@
+{
+	"fadeCameraTime": 0.5,
+	"spawns": {
+		"gta:vc": [
+			{
+				"x": -379.16,
+				"y": -535.27,
+				"z": 17.28,
+				"heading": 0,
+				"name": "Vercetti Estate"
+			}
+		]
+	},
+	"skins": {
+		"gta:vc": [
+			-1
+		]
+	},
+	"blockedSkins": {
+		"gta:vc": []
+	},
+	"spawnWeapons": {
+		"gta:vc": [
+			[
+				17,
+				100
+			]
+		]
+	}
+}

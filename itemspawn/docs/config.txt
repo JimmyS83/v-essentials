@@ -1,0 +1,103 @@
+itemspawn - options reference
+=============================
+
+config.json is JSON, comments are not allowed in it.
+After editing, run /reloaditems in-game (admin only).
+Missing numeric options are filled in with the default value (as in the supplied config.json).
+/showblips re-displays the spawn blips to you (admin only with debug enabled).
+After joining, it runs once automatically after 15 seconds.
+
+
+GENERAL OPTIONS
+---------------
+spawnInterval      (seconds)  How often the module replenishes items.
+spawnPerInterval   (count)    How many items at most are added in one round.
+respawnDelay       (seconds)  How long a spawn stays empty after being collected or an item expiring.
+itemLifetime       (seconds)  An uncollected item disappears after this time. 0 = never disappears.
+maxActive          (count)    Maximum active items on the whole map.
+                              The game can handle 336 pickups including weaponsdrop.
+minDistance        (meters)   Minimum distance between two active items.
+minPlayerDistance  (meters)   An item won't appear closer than this to a player.
+swapSameSlot       (true/false)  For a weapon from the same slot (e.g. RPG and flamethrower)
+                              the weapon can be swapped with the "swap" key. Without this option = true.
+keys               (optional) Keys: letter, digit or "f1" to "f12".
+    swap           Weapon swap. Default "e".
+    addSpawn       Add a spawn (admin). Default "f5".
+    deleteSpawn    Delete a spawn (admin). Default "f6".
+    debug          Toggle debug (admin). Default "f7".
+announcePickup     (true/false)  Chat message "player picked up item".
+debug              (true/false)  Debug mode state after start and after /reloaditems.
+                              Fills spawns (max 200) and ignores limits, distances and delays.
+specialLimit       (optional) How many "strong" weapons from this module a player can hold.
+    categories     List of categories the limit applies to, e.g. ["heavy", "sniper"].
+    max            How many of them at once. When exceeded, the oldest is removed.
+                   One weapon is counted per category. Reset on player respawn.
+
+
+drops - WEAPONS FROM THE DEAD (optional, missing options are filled in)
+-----------------------------------------------------------------------
+enabled            (true/false)  Enable drops. Default true.
+dropFromPlayers    (true/false)  Drops from players.
+dropFromPolice     (true/false)  Drops from police.
+dropFromCivilians  (true/false)  Drops from other peds.
+dropMelee          (true/false)  Melee weapons too.
+despawnSeconds     (seconds)     An uncollected drop disappears. 0 = never disappears.
+maxDrops           (count)       Maximum drops, the oldest disappears first. 0 = no limit
+                                 (not recommended, the game has a limit of 336 pickups).
+heightOffset       (meters)      Height offset against the dead ped's position.
+policeSkins        (list)        Skins considered police.
+
+A drop has the ammo the dead ped had left. It is not counted in "maxActive" or "minDistance".
+"swapSameSlot" and "specialLimit" apply to it.
+
+
+categories - CATEGORIES
+-----------------------
+The category name is arbitrary, items refer to it.
+
+weight             (number)    Weight when drawing a category. Higher = more often. 0 = disabled.
+                              The sum doesn't have to be 100.
+maxActive          (optional) Maximum active items of this category. No value or 0 = no limit.
+onlyTagged         (optional, true/false) The category appears only on spawns
+                              that have it listed in "categories" (see spawns.json).
+
+
+items - ITEMS
+-------------
+First a category is drawn, then an item within it.
+
+name               Name (chat and logs).
+category           Category name from "categories".
+weight             (number)    Weight within the category. 0 = disabled.
+weapon             Weapon ID (weapons only), list below.
+model              Pickup model ID (other items):
+                   366 = health, 367 = adrenalin, 368 = armour.
+ammo               (optional) Ammo count.
+maxActive          (optional) Maximum active pieces of this item.
+
+
+WEAPON IDs (weapon)
+-------------------
+ 1 Brass Knuckles    2 Screwdriver      3 Golf Club        4 Nightstick
+ 5 Knife             6 Baseball Bat     7 Hammer           8 Meat Cleaver
+ 9 Machete          10 Katana          11 Chainsaw        12 Grenade
+14 Teargas          15 Molotov         17 Colt .45        18 Python
+19 Shotgun          20 Spaz Shotgun    21 Stubby Shotgun  22 Tec-9
+23 Uzi              24 Ingram          25 MP5             26 M4
+27 Ruger            28 Sniper Rifle    29 Laser Sniper    30 RPG
+31 Flamethrower     32 M60             33 Minigun
+
+
+spawns.json - SPAWN POINTS
+--------------------------
+A list of objects. In-game they are added and deleted with the keys from "keys".
+
+x, y, z            Coordinates.
+categories         (optional) Allowed categories on this spot, e.g. ["heavy", "sniper"].
+                   Without this option anything appears here except categories with "onlyTagged".
+
+Example:
+[
+    { "x": -379.16, "y": -535.27, "z": 17.28 },
+    { "x": -370.00, "y": -530.00, "z": 17.28, "categories": ["heavy"] }
+]

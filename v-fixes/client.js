@@ -20,11 +20,11 @@ const V_GAME_MAFIA_ONE_DE = 13;
 addEvent("OnPedEnteredSphereEx", 2);
 addEvent("OnPedExitedSphereEx", 2);
 addEvent("OnPedEnteredVehicleEx", 3); // Called when ped finishes entering vehicle (built-in onPedEnterVehicle is called when they start entering)
-addEvent("OnPedExitedVehicleEx", 2); // Called when ped finishes exiting vehicle (built-in onPedExitVehicle is called when they start exiting)
+addEvent("OnPedExitedVehicleEx", 3); // Called when ped finishes exiting vehicle (built-in onPedExitVehicle is called when they start exiting)
 addEvent("OnPedBusted", 1); // Called when police bust a player (immediately when invoked, will be too soon for when released from jail)
 addEvent("OnPedEnterSniperMode", 1); // Called when ped starts aiming in sniper scope
 addEvent("OnPedExitSniperMode", 1); // Called when ped stops aiming sniper scope, back to normal view
-addEvent("OnPedChangeWeapon", 3); // Called on switch weapon
+addEvent("OnPedChangeWeaponEx", 3); // Called on switch weapon
 addEvent("OnPedChangeAmmo", 3); // Called when ammo changes for any reason (shooting, reloading, etc)
 addEvent("OnPedDeathEx", 1); // Called when ped dies. Some games don't have onPedWasted yet. This one doesn't have killer or anything but it's better than nothing
 addEvent("OnPickupPickedUp", 1); // Called when a pickup is picked up
@@ -172,9 +172,9 @@ bindEventHandler("OnResourceStart", thisResource, function (event, resource) {
 
 // ===========================================================================
 
-addEventHandler("OnEntityProcess", function (event, entity) {
+function processEntity(event, entity) {
 	if (entity == null) {
-		console.error(`${thisResource.name} Vehicle process failed for vehicle ${entity} (${entity.id}). Vehicle is null`);
+		console.error(`${thisResource.name} Entity process failed. Entity is null`);
 		return false;
 	}
 
@@ -195,7 +195,7 @@ addEventHandler("OnEntityProcess", function (event, entity) {
 			if (typeof entity.weapon != "undefined") {
 				if (weapon != -1) {
 					if (weapon != entity.weapon) {
-						triggerEvent("OnPedChangeWeapon", entity, entity, entity.weapon, weapon);
+						triggerEvent("OnPedChangeWeaponEx", entity, entity, entity.weapon, weapon);
 						triggerNetworkEvent("OnPedChangeWeapon", entity.id, entity.weapon, weapon);
 						weapon = entity.weapon;
 					}
@@ -248,14 +248,15 @@ addEventHandler("OnEntityProcess", function (event, entity) {
 			if (game.game <= V_GAME_GTA_IV) {
 				if (entity.vehicle == null) {
 					if (vehicle != null) {
-						console.log(`[V-FIXES] OnPedEnteredVehicleEx: Ped: ${entity.id}, Vehicle: ${vehicle.id}, Seat: ${vehicleSeat}`);
+						console.log(`[V-FIXES] OnPedExitedVehicleEx: Ped: ${entity.id}, Vehicle: ${vehicle.id}, Seat: ${vehicleSeat}`);
 						triggerEvent("OnPedExitedVehicleEx", entity, entity, vehicle, vehicleSeat);
 						triggerNetworkEvent("OnPedExitedVehicleEx", entity.id, vehicle.id, vehicleSeat);
 						vehicle = null;
 						vehicleSeat = -1;
 					}
 				} else {
-					if (vehicle == null) {
+					// Also covers being moved straight from one vehicle into another
+					if (vehicle == null || vehicle.id != entity.vehicle.id) {
 						let seat = getPedVehicleSeat(entity);
 						console.log(`[V-FIXES] OnPedEnteredVehicleEx: Ped: ${entity.id}, Vehicle: ${entity.vehicle.id}, Seat: ${seat}`);
 						triggerEvent("OnPedEnteredVehicleEx", entity, entity, entity.vehicle, seat);
@@ -547,11 +548,45 @@ addEventHandler("OnEntityProcess", function (event, entity) {
 			*/
 		}
 	}
-});
+}
+
+// ===========================================================================
+
+// Vice City: OnEntityProcess runs for every entity, which costs a lot of FPS. Only the local player is checked here,
+// once per frame, and only vehicles that have v.scale are touched (the list is refreshed twice a second).
+let scaledVehicleScanInterval = 500; // ms
+let scaledVehicles = [];
+
+if (game.game == V_GAME_GTA_VC) {
+	addEventHandler("OnProcess", function (event, deltaTime) {
+		if (localPlayer != null) {
+			processEntity(event, localPlayer);
+		}
+
+		scaledVehicles.forEach(vehicle => processEntity(event, vehicle));
+	});
+
+	if (vehicleScaleEnabled) {
+		setInterval(function () {
+			scaledVehicles = getElementsByType(ELEMENT_VEHICLE).filter(vehicle => vehicle.getData("v.scale") != null);
+		}, scaledVehicleScanInterval);
+	}
+} else {
+	addEventHandler("OnEntityProcess", processEntity);
+}
 
 // ===========================================================================
 
 addEventHandler("OnPedEnteredVehicle", function (event, ped, vehicle, seat) {
+	// The built-in event has no seat, processEntity reports the local player with the right one
+	if (ped == localPlayer && game.game <= V_GAME_GTA_IV) {
+		return;
+	}
+
+	if (typeof seat == "undefined" && ped.vehicle != null) {
+		seat = getPedVehicleSeat(ped);
+	}
+
 	console.log(`[${thisResource.name}] Ped ${ped.id} entered vehicle ${vehicle.id} in seat ${seat}`);
 	triggerNetworkEvent("OnPedEnteredVehicleEx", ped.id, vehicle.id, seat);
 });
@@ -573,7 +608,12 @@ addEventHandler("OnPedEnteringVehicle", function (event, ped, vehicle, seat) {
 // ===========================================================================
 
 addEventHandler("OnPedExitingVehicle", function (event, ped, vehicle, seat) {
-	console.log(`[${thisResource.name}] Ped ${ped.id} is exiting vehicle`);
+	// The ped is still in the vehicle here
+	if (typeof seat == "undefined" && ped.vehicle != null) {
+		seat = getPedVehicleSeat(ped);
+	}
+
+	console.log(`[${thisResource.name}] Ped ${ped.id} is exiting vehicle ${vehicle.id} in seat ${seat}`);
 	triggerNetworkEvent("OnPedExitingVehicleEx", ped.id, vehicle.id, seat);
 });
 
@@ -602,8 +642,6 @@ if (game.game == V_GAME_GTA_IV) {
 // ===========================================================================
 
 addEventHandler("OnElementStreamIn", function (event, element) {
-	console.log(`[${thisResource.name}] OnElementStreamIn for element ${element.id}`);
-
 	syncElementProperties(element);
 });
 
@@ -1746,6 +1784,7 @@ function reportVehicleStateChanges(vehicle) {
 
 addEventHandler("OnElementStreamOut", function (event, element) {
 	if (element != null) {
+		scaledVehicles = scaledVehicles.filter(vehicle => vehicle != element);
 		delete reportedVehicleState[element.id];
 		delete appliedCarry[element.id];
 		delete appliedObjectScaleZ[element.id];
@@ -1887,9 +1926,12 @@ addEventHandler("OnPedSpawn", function (event, ped) {
 		}
 	}
 
-	waitUntil(() => localPlayer != null, function () {
-		syncElementProperties(localPlayer);
-	});
+	// Only for our own ped, not every time any ped spawns
+	if (ped == localPlayer || localPlayer == null) {
+		waitUntil(() => localPlayer != null, function () {
+			syncElementProperties(localPlayer);
+		});
+	}
 });
 
 // ===========================================================================

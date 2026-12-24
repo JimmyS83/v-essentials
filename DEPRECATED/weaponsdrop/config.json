@@ -1,0 +1,17 @@
+{
+	"enabled": true,
+	"dropFromPlayers": true,
+	"dropFromPolice": true,
+	"dropFromCivilians": true,
+	"dropMelee": true,
+	"despawnSeconds": 25,
+	"maxPickups": 50,
+	"pickupType": 3,
+	"heightOffset": -0.5,
+	"policeSkins": [
+		1,
+		2,
+		3,
+		4
+	]
+}

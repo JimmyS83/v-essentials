@@ -17,13 +17,17 @@ const V_GAME_MAFIA_ONE_DE = 13;
 
 // ----------------------------------------------------------------------------
 
+// Applies nametag colours (GTA IV only, other games use the synced data directly)
 addNetworkHandler("v.colour", () => {
     if(game.game != V_GAME_GTA_IV) {
-        return false;
+        return;
     }
-    
+
     getClients().forEach((client) => {
-        client.player.setNametag(client.name, Number(client.getData("v.colour")) || COLOUR_WHITE);
+        // Clients without a spawned/streamed ped have no player element
+        if(client.player != null) {
+            client.player.setNametag(client.name, Number(client.getData("v.colour")) || COLOUR_WHITE);
+        }
     });
 });
 

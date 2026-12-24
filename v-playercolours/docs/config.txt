@@ -1,0 +1,53 @@
+v-playercolours - configuration
+===============================
+
+The module has no config.json. All settings are constants at the top of
+server.js. Restart the resource after changing them. Every restart assigns
+new colours to all connected players.
+
+Settings (server.js)
+--------------------
+
+COLOUR_MIN            (default 32)
+    Lowest value of each R, G and B channel (0-255, integer). Raise it to
+    avoid dark colours that are hard to read on the radar or in chat.
+
+COLOUR_MAX            (default 255)
+    Highest value of each R, G and B channel (0-255, integer, not lower than
+    COLOUR_MIN).
+
+RED_MIN_R             (default 100)
+    The red filter is applied only when R is higher than this value.
+    Set to 255 to disable the filter.
+
+RED_MAX_OTHER_RATIO   (default 0.45)
+    A colour is rejected as reddish when both G and B are lower than
+    R * ratio. Higher value = more colours rejected (more strict).
+    Lower value = fewer colours rejected.
+
+PED_SPAWN_DELAY_MS    (default 500)
+    Delay in milliseconds after a player ped spawns before the colour is
+    copied to the ped. Too low a value may leave the ped without a colour
+    until its next spawn.
+
+Note: if the settings reject every generated colour, players get white.
+
+Fixed values in code
+--------------------
+
+"v.colour"
+    Name of the synced data key (stored on the client and on the player ped)
+    and of the network event. Other modules read it, so do not rename it
+    without changing those modules too.
+
+Alpha                 255 (server.js, getRandomColour)
+    Colours are fully opaque.
+
+COLOUR_WHITE          (client.js)
+    Fallback nametag colour, used on GTA IV only.
+
+meta.xml
+--------
+
+Lists server.js and client.js. It contains no user settings.
+Start this resource before the modules that use the player colour.

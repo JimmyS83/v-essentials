@@ -1,0 +1,73 @@
+v-chat - configuration reference
+================================
+
+Restart the resource after changing any setting.
+
+
+1. config.json (server side)
+----------------------------
+
+enableEmoji
+    Type:    boolean (true / false, without quotes)
+    Default: true
+    true  = emoji codes (":smile:", ":beer:") and emoticons (":)", ":D", ":(",
+            ":P", ":o", ":O", ":|") in normal chat messages are replaced by
+            Unicode characters.
+    false = messages are sent exactly as typed.
+    Does not affect /me, /shout and /talk.
+
+The file is created automatically if it is missing. A file that is not valid JSON
+is left untouched and the resource stops (the native chat takes over).
+
+
+2. server.js (hardcoded)
+------------------------
+
+configFileName        "config.json"      Name of the config file.
+defaultEnableEmoji    true               Value used when enableEmoji is missing
+                                         or has a wrong type.
+syntaxMessageColour   200,200,200,255    "Syntax: /cmd <text>" hint, sent only to
+                                         the player who typed the command.
+actionColour          177,156,217,255    Colour of /me.
+/shout colour         255,255,200,255    In the "shout" command handler.
+/talk colour          200,200,200,255    In the "talk" command handler.
+Text formats                             In the command handlers:
+                                           /me     "<name> <text>"
+                                           /shout  "<name> shouts: <text>!"
+                                           /talk   "<name> says: <text>"
+                                         Normal chat (OnPlayerChat handler):
+                                           "<name>: <text>"
+emojiReplaceString    table              List of ["code", "replacement"] pairs.
+                                         A code in the form ":name:" is replaced
+                                         anywhere. Any other code is an emoticon
+                                         and is replaced only when not followed
+                                         by a letter, digit or underscore.
+
+Colours use toColour(red, green, blue, alpha), each value 0-255.
+
+Normal chat colour comes from the client data "v.colour", which has to be set by
+another resource. Without it COLOUR_WHITE is used.
+
+
+3. client.js (hardcoded)
+------------------------
+
+MAX_CHAT_HISTORY      500                Number of messages kept for scrolling.
+MAX_CHAT_LINES        6                  Lines per page minus one (6 = 7 lines).
+                                         Must not be lower than the number of
+                                         lines visible in the chat box minus one.
+scrollAmount          1                  Lines scrolled per key press or wheel
+                                         step.
+scrollFastMultiplier  3                  Multiplier while scrollFastKey is held.
+scrollUpKey           SDLK_PAGEUP        Scroll to older messages.
+scrollDownKey         SDLK_PAGEDOWN      Scroll to newer messages.
+scrollFastKey         SDLK_LSHIFT        Fast scrolling modifier.
+
+The mouse wheel scrolls only while the chat input is open.
+
+
+4. meta.xml
+-----------
+
+Resource information (title, author, version, description) and the list of
+scripts. It contains no runtime settings.

@@ -1,0 +1,47 @@
+﻿{
+	"serverToken": "toyN9LxNeO8hHqtbqEu0BsP7xQnfdRgI",
+	"commandLevels": {
+		"kick": 1,
+		"scripts": 1,
+		"ban": 1,
+		"unban": 1,
+		"a": 1,
+		"announce": 1,
+		"blockscript": 1,
+		"makeadmin": 2,
+		"trainers": 1,
+		"ip": 1,
+		"geoip": 1,
+		"reloadadmins": 1,
+		"reloadbans": 1
+	},
+	"geoip": {
+		"countryFile": "geoip/GeoLite2-Country.mmdb",
+		"subDivisionFile": "geoip/GeoLite2-City.mmdb",
+		"cityFile": "geoip/GeoLite2-City.mmdb"
+	},
+	"blockedScripts": [
+		[],
+		[],
+		[],
+		[],
+		[],
+		[],
+		[],
+		[],
+		[],
+		[]
+	],
+	"admins": [
+		{
+			"ip": "127.0.0.1",
+			"name": "Admin",
+			"level": 2,
+			"token": "xbtnURNLU2R14ciaN9OrQi6btMsJHGT6DqxCgPwQOPv8lZbNwyzixlLhNOGKkxXe5wtkS3NAVV6EUiKikRhzNNvmdlFumOIzufXkJtooaDgPJP8EYqu01VVtexRLuUc1",
+			"addedBy": "Admin"
+		}
+	],
+	"bans": [],
+	"trainers": [],
+	"levelToUseBuiltInCommands": 2
+}

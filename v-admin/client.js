@@ -2,7 +2,7 @@
 
 // ----------------------------------------------------------------------------
 
-let smallGameMessageFontFile = (typeof gta != "undefined") ? "fonts/pricedown.ttf" : "fonts/aurora-condensed-bold.ttf";
+let smallGameMessageFontFile = (typeof gta != "undefined") ? "fonts/pricedown.ttf" : "fonts/aurora-bold-condensed.ttf";
 let smallGameMessageFont = null;
 let smallGameMessageText = "";
 let smallGameMessageColour = COLOUR_WHITE;
@@ -84,19 +84,22 @@ addNetworkHandler("receiveConsoleMessage", function (messageText) {
 
 // ----------------------------------------------------------------------------
 
+function loadTokenData() {
+	let tokenFile = loadTextFile("token.json"); // null if the file does not exist
+	try {
+		tokenData = tokenFile ? JSON.parse(tokenFile.replace(/^\uFEFF/, "")) : {};
+	} catch (err) {
+		console.log(`[${thisResource.name}] token.json is malformed. Initializing new data ...`);
+		tokenData = {};
+	}
+	tokenData = tokenData || {};
+}
+
+// ----------------------------------------------------------------------------
+
 addNetworkHandler("v.admin.token", function (serverToken) {
     console.log(`[${thisResource.name}] Server requested token check ...`);
-    let tokenFile = loadTextFile("token.json");
-    if (tokenFile == "") {
-        console.log(`[${thisResource.name}] token.json doesn't exist. Initializing new data ...`);
-        tokenData = {};
-    }
-
-    tokenData = JSON.parse(tokenFile);
-    if (tokenData == null) {
-        console.log(`[${thisResource.name}] token.json is malformed. Initializing new data ...`);
-        tokenData = {};
-    }
+    loadTokenData();
 
     let token = "";
     if (typeof tokenData[serverToken] == "undefined") {
@@ -114,17 +117,7 @@ addNetworkHandler("v.admin.token", function (serverToken) {
 
 addNetworkHandler("v.admin.token.save", function (token, serverToken) {
     console.log(`[${thisResource.name}] Server requested token save ...`);
-    let tokenFile = loadTextFile("token.json");
-    if (tokenFile == "" || tokenFile == null) {
-        console.log(`[${thisResource.name}] token.json doesn't exist. Creating a new one ...`);
-        tokenData = {};
-    }
-
-    tokenData = JSON.parse(tokenFile);
-    if (tokenData == null) {
-        console.log(`[${thisResource.name}] token.json is malformed. Initializing new data ...`);
-        tokenData = {};
-    }
+    loadTokenData();
 
     console.log(`[${thisResource.name}] Saving token.json ...`);
     tokenData[serverToken] = token;

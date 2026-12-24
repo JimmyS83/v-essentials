@@ -1,0 +1,21 @@
+﻿{
+	"fadeCameraTime": 1.0,
+	"skins": {
+		"gta:vc": [
+			-1
+		]
+	},
+	"blockedSkins": {
+		"gta:vc": []
+	},
+	"spawnWeapons": {
+		"gta:vc": [
+			[
+				17,
+				100
+			]
+		]
+	},
+	"spawnClearRadius": 3,
+	"respawnCooldownTime": 0
+}

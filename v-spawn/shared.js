@@ -43,7 +43,6 @@ let mapSpawnPoints = {
 	"MISE11-SALIERY": new Vec3(-1774.53, -5.56, 6.52),
 	"MISE11-VILA": new Vec3(43.55, -12.92, 99.49),
 	"MISE19-BANKA": new Vec3(1.43, 0.03, -6.17),
-	"MISE08-HOTEL": new Vec3(-549.61, 4.31, -441.92),
 	"MISE08-KOSTEL": new Vec3(0.02, 15.56, -20.91),
 	"MISE04-MOTOREST": new Vec3(70.14, 0.91, -21.39),
 	"MISE09-PREJIMKA": new Vec3(-38.16, 0.20, -154.75),
@@ -60,7 +59,7 @@ let mapSpawnPoints = {
 	"02NORMANCELA": new Vec3(-1038.68, -3.10, 88.24),
 	"MISE13-RESTAURACE": new Vec3(-707.86, 4.52, 352.81),
 	"MISE14-PARNIK": new Vec3(-19.77, 6.40, -0.00),
-	"mise12-garage": new Vec3(-7.78, 0.01, -116.82),
+	"MISE12-GARAGE": new Vec3(-7.78, 0.01, -116.82),
 	"MISE06-MESTO": new Vec3(688.98, 1.05, 103.23),
 	"MISE08-MESTO": new Vec3(1344.78, 0.02, 773.61),
 	"MISE15-MESTO": new Vec3(-1323.94, -7.35, -63.46),
@@ -76,7 +75,11 @@ let mafiaTwoSpawnPoints = {
 // ----------------------------------------------------------------------------
 
 function getRandomSkin(gameId) {
-	return skins[gameId][Math.floor(Math.random() * skins[gameId].length)][0];
+	let list = skins[gameId];
+	if (gameId == V_GAME_GTA_VC) {
+		list = list.filter(skin => skin[0] <= 108); // skip special character models - try to prevent spawn crashes
+	}
+	return list[Math.floor(Math.random() * list.length)][0];
 }
 
 // ----------------------------------------------------------------------------

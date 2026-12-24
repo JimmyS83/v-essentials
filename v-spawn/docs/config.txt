@@ -1,0 +1,95 @@
+v-spawn - settings
+==================
+
+1) config.json (server side)
+----------------------------
+Read when the resource starts; restart the resource after editing. Missing values are
+added automatically. It is plain JSON, so comments and trailing commas are not allowed.
+If the file is invalid, defaults are used and the file is not overwritten.
+
+Per-game sections use these keys: "gta:iii", "gta:vc", "gta:sa", "gta:iv",
+"mafia:one", "mafia:two". Only the key of the running game is used.
+
+fadeCameraTime        number, seconds (default 0.5)
+    Length of the camera fade on join and respawn.
+
+spawnClearRadius      number, metres (default 3.0, 0 = off)
+    A spawn point with another player within this distance is avoided. If all points
+    are occupied, any of them is used.
+
+respawnCooldownTime   number, seconds (default 0 = off)
+    Minimum time between two /respawn commands of one player.
+
+skins.<game>          array of skin IDs (default [-1])
+    -1 anywhere in the list = any random skin, the other entries are then ignored.
+    Otherwise one of the listed skins is picked. A player keeps the skin until disconnect.
+    VC: random skins are limited to IDs 0-108. Higher IDs listed here are used as
+    written; they are special characters and may crash the game.
+    IDs and names are listed in shared.js.
+
+blockedSkins.<game>   array of skin IDs (default: empty, "gta:iv" [0, -1])
+    Skins that are never assigned, neither randomly nor from the skins list.
+    If it blocks the whole skins list, a random skin is used instead.
+
+spawnWeapons.<game>   array of [weaponId, ammo], [] = none
+    Given on join, death respawn and /respawn. The first entry is held in hand.
+    Not given on the Mafia map-load spawn.
+    VC default: [[17, 100], [23, 300]] (Colt .45, Uzi).
+
+    VC weapon IDs:
+     0 Fist              12 Grenade            23 Uzi
+     1 Brass Knuckles    13 Remote Grenade     24 Ingram
+     2 Screwdriver       14 Teargas            25 MP5
+     3 Golf Club         15 Molotov Cocktail   26 M4
+     4 Nitestick         16 Missile            27 Ruger
+     5 Knife             17 Colt .45           28 Sniper Rifle
+     6 Baseball Bat      18 Python             29 Laser Sniper
+     7 Hammer            19 Shotgun            30 RPG
+     8 Meat Cleaver      20 Spaz Shotgun       31 Flame Thrower
+     9 Machete           21 Stubby Shotgun     32 M60
+    10 Katana            22 Tec-9              33 Minigun
+    11 Chainsaw
+    Ammo does not matter for melee weapons (0-11).
+
+2) spawns.json (server side)
+----------------------------
+In the v-spawn folder. Read when the resource starts; restart the resource after editing.
+A plain list of the running game's spawn points, one is picked at random:
+
+    [ { "x": -379.16, "y": -535.27, "z": 17.28, "heading": 0, "name": "Vercetti Estate" } ]
+
+x, y, z are required. heading (RADIANS, default 0) and name are optional, other keys are
+kept. A spawns.json from itemspawn can be copied here as it is.
+If the file is missing, it is created from the old "spawns" section of config.json
+(or the built-in default). After that the section is ignored and can be deleted.
+If the file is invalid, the default spawn is used and the file is not overwritten.
+
+3) Values set in the code
+-------------------------
+server.js
+    configFileName         "config.json"
+    spawnsFileName         "spawns.json"
+    deleteRadius           6 m       /delspawn without a name
+    listLimit              10        names shown by /listspawns
+    respawnFadeDelay       3000 ms   death -> start of fade out
+    respawnSpawnDelay      1200 ms   fade out -> spawn
+    spawnWeaponsDelay      1000 ms   spawn -> weapons sent
+    defaultSpawns, defaultSkins, defaultSpawnWeapons, defaultBlockedSkins
+                           used only to fill values missing in config.json
+client.js
+    300 ms                 gap between two weapons (in the "v.spawn.weapons" handler)
+    defaultMapSpawnPoint   "FREERIDE"   Mafia 1 only
+    logMissingSpawnPoints  true         Mafia 1 only
+shared.js
+    getRandomSkin()        limit of 108 for random VC skins
+    skins                  skin ID / name tables
+    mapSpawnPoints         Mafia 1 spawn point per map
+    mafiaTwoSpawnPoints    Mafia 2 spawn point
+
+4) Commands
+-----------
+/respawn              everyone
+/addspawn <name>      administrators, saves your position and heading
+/delspawn [name]      administrators, exact or unique partial name, without a name the
+                      spawn within 6 m of you; the last one is kept
+/listspawns           administrators

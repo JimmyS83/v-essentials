@@ -17,6 +17,13 @@ addEventHandler(`OnPlayerQuit`, function (event, client, disconnectReason) {
 	playerPosition[client.index] = null;
 	playerHeading[client.index] = null;
 	teleportTo[client.index] = null;
+
+	// Drop requests made by the leaving player, so they can't be accepted later
+	for (let i in teleportTo) {
+		if (teleportTo[i] != null && teleportTo[i].index == client.index) {
+			teleportTo[i] = null;
+		}
+	}
 });
 
 // ----------------------------------------------------------------------------
@@ -62,6 +69,10 @@ addCommandHandler(`goto`, function (cmdName, params, client) {
 
 	if (client.administrator == true) {
 		setTimeout(function () {
+			// The target may have left during the delay
+			if (playerPosition[tempClient.index] == null) {
+				return;
+			}
 			let position = getPosInFrontOfPos(playerPosition[tempClient.index], playerHeading[tempClient.index], 2);
 			triggerNetworkEvent(`sb.p.goto`, client, position);
 		}, 500);
@@ -84,6 +95,11 @@ addCommandHandler(`accept`, function (cmdName, params, client) {
 
 	if (teleportTo[client.index] == null) {
 		messageClient(`You don't have a teleport request`, client, errorMessageColour);
+		return false;
+	}
+
+	if (playerPosition[client.index] == null) {
+		messageClient(`Your position isn't known yet`, client, errorMessageColour);
 		return false;
 	}
 
@@ -120,10 +136,18 @@ addCommandHandler(`get`, function (cmdName, params, client) {
 		return false;
 	}
 
+	if (client.player == null || tempClient.player == null) {
+		messageClient(`Both players must be spawned!`, client, errorMessageColour);
+		return false;
+	}
+
 	let position = getPosInFrontOfPos(client.player.position, client.player.heading, 2);
 	tempClient.player.interior = client.player.interior;
 	tempClient.player.dimension = client.player.dimension;
 	setTimeout(function () {
+		if (client.player == null) {
+			return;
+		}
 		triggerNetworkEvent(`sb.p.goto`, tempClient, position, client.player.interior, client.player.dimension);
 	}, 500);
 
@@ -139,9 +163,9 @@ addCommandHandler(`gotopos`, function (cmdName, params, client) {
 	}
 
 	let splitParams = params.split(` `);
-	let positionX = splitParams[0] || client.player.position.x;
-	let positionY = splitParams[1] || client.player.position.y;
-	let positionZ = splitParams[2] || client.player.position.z;
+	let positionX = splitParams[0] || (client.player ? client.player.position.x : 0);
+	let positionY = splitParams[1] || (client.player ? client.player.position.y : 0);
+	let positionZ = splitParams[2] || (client.player ? client.player.position.z : 0);
 
 	triggerNetworkEvent(`sb.p.goto`, client, parseFloat(positionX), parseFloat(positionY), parseFloat(positionZ));
 	return true;
@@ -153,6 +177,9 @@ addNetworkHandler(`sb.p.skin`, function (client, skin, position, heading) {
 	if (server.game == V_GAME_GTA_IV) {
 		spawnPlayer(client, position, heading, skin);
 	} else {
+		if (client.player == null) {
+			return false;
+		}
 		client.player.modelIndex = skin;
 	}
 	//message(client.name + ` changed their skin to ` + skinNames[server.game][skinId], gameAnnounceColours[serverGame]);
@@ -236,7 +263,7 @@ addNetworkHandler(`sb.p.god`, function (client, playerId, godMode) {
 // ----------------------------------------------------------------------------
 
 addCommandHandler(`underwater`, function (cmdName, params, client) {
-	if (game.game == V_GAME_GTA_SA) {
+	if (server.game == V_GAME_GTA_SA) {
 		let skin = client.player.modelIndex;
 		destroyElement(client.player);
 		spawnPlayer(client, new Vec3(2729.91, -2592.13, -12.508), skin);
@@ -259,7 +286,14 @@ addCommandHandler(`connecttime`, function (command, params, client) {
 		return false;
 	}
 
-	message(`${tempClient.name} has been connected for ${getTimeDifferenceDisplay(new Date().getTime(), tempClient.getData(`sb.p.connecttime`))}`, gameAnnounceColours[serverGame]);
+	let connectTime = tempClient.getData(`sb.p.connecttime`);
+	if (connectTime == null) {
+		// Players who joined before the resource (re)started have no join time
+		messageClient(`The connect time of ${tempClient.name} is not known`, client, errorMessageColour);
+		return false;
+	}
+
+	message(`${tempClient.name} has been connected for ${getTimeDifferenceDisplay(getCurrentUnixTimestamp(), connectTime / 1000)}`, gameAnnounceColours[serverGame]);
 	return true;
 });
 

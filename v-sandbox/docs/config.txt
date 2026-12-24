@@ -1,0 +1,81 @@
+v-sandbox - configuration reference (GTA Vice City)
+===================================================
+
+The module has no config.json. Settings are in config.js, a few more are
+hardcoded in the scripts. Restart the resource after a change.
+
+Requires the v-fixes resource (see meta.xml): it applies the v.* element data
+and handles v.data, v.holsterWeapon and v.veh.repair.
+
+
+1. config.js - per-game arrays
+------------------------------
+Format: [null, III, VC, SA, UG, IV, EFLC]. The index is the game ID, so the
+Vice City value is the THIRD item (index 2). Slot 0 must stay null.
+
+Important: none of the world settings below is applied to the game when the
+resource starts. They are the initial state the commands report and change.
+
+Option              VC value  Meaning
+trainsEnabled       true      State shown by /trains. VC has no trains.
+planesEnabled       true      State shown by /planes, changed by the command.
+civiliansEnabled    true      State shown by /civilians. When false, some
+                              /ped_* commands (stamina etc.) are refused.
+trafficEnabled      true      State shown by /traffic, changed by the command.
+trafficDensity      1         Initial stored value for /trafficdensity.
+civilianDensity     1         Initial stored value for /civdensity.
+ssvBridgeEnabled    false     GTA III only.
+customCiviliansEnabled true   Runs the client loop for ped following/facing.
+
+civilianFollowEnabled         true  Peds follow their assigned target.
+civilianFollowStopDistance    5     Peds stop within this distance (metres).
+civilianFollowRunDistance     10    Above this distance they run.
+civilianFollowSprintDistance  25    Above this distance they sprint (VC+).
+civilianFacingEnabled         true  Peds turn towards their assigned target.
+civilianFlipOffEnabled        true  Not used by any loaded script.
+civilianFlipOffDistance       2     Not used by any loaded script.
+
+
+2. config.js - plain values
+---------------------------
+civilianUpdateInterval      100    ms between follow/facing updates.
+customTrainsEnabled         true   Not used by any loaded script.
+actionDataRemoveDelay       1000   ms after which one-off action data (kill,
+                                   explode, animation...) is removed.
+playerPositionSendInterval  250    ms between position reports sent by each
+                                   client (used by /goto and /accept).
+
+
+3. client/player.js - Mafia only (no effect in Vice City)
+---------------------------------------------------------
+mafiaGrenadeDistance     10.0          Distance for /grenade.
+mafiaHUDAnnounceTime     5.0           Duration of /hud_announce text.
+mafiaHUDMessageColour    COLOUR_WHITE  Colour of /hud_message text.
+
+
+4. Hardcoded values
+-------------------
+server/main.js     5000 ms   Delay before the resource restarts itself when
+                             the server is empty.
+server/player.js   500 ms    Delay before /goto (admin) and /get teleport.
+                   2         Distance in front of the player for teleports.
+server/ped.js      7500 ms   Delay before ANY dead non-player ped is deleted.
+server/vehicle.js  500 ms    Delay before the spawner name is stored.
+client (vehicle,   20.0      Radius of the "range" selector (r, near).
+ped helpers)
+client/vehicle.js  20.0      Speed for /veh_driveto and /veh_drivetopos.
+client/ped.js      10.0      Spawn distance for /ped.
+                   8, 2      /pedline default amount and gap.
+                   4,2,2,3   /pedgrid default columns, rows and gaps.
+client/player.js   99999     Default ammo for /gun.
+                   5         Default distance for /fr /ba /up /dn.
+shared/util.js     -         Colours, locations, garages, vehicle, skin and
+                             weapon tables.
+
+
+5. Other settings
+-----------------
+meta.xml           Loaded scripts. The commented-out ones are not active.
+Administrator      /get, /god, time, weather, planes, traffic, density etc.
+                   require the player to be an administrator. /gamespeed does
+                   not.

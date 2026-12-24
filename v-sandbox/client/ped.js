@@ -93,7 +93,7 @@ function updateCivilianScale(civilian) {
 			civilianMatrix.setScale(new Vec3(scaleFactor, scaleFactor, scaleFactor));
 			let civilianPosition = civilian.position;
 			civilian.matrix = civilianMatrix;
-			civilian.position = new Vec3(civilianPosition.x, civilian.Position.y, civilianPosition.z + Math.round(scaleFactor));
+			civilian.position = new Vec3(civilianPosition.x, civilianPosition.y, civilianPosition.z + Math.round(scaleFactor));
 		}
 	}
 }
@@ -196,6 +196,11 @@ addCommandHandler("pedline", function (cmdName, params) {
 	let gap = (Number(splitParams[2]) || 2);
 	let tempCiv = null;
 
+	if (skin == null) {
+		message("That skin is invalid!", errorMessageColour);
+		return false;
+	}
+
 	// Make sure there aren't too many other peds nearby
 	//if((getCiviliansInRange(localPlayer.position, 50.0).length >= 50) && !client.administrator) {
 	//	message("There are already enough peds in the area!", errorMessageColour);
@@ -234,9 +239,10 @@ addCommandHandler("pedline", function (cmdName, params) {
 		for (let i = 1; i <= amount; i++) {
 			let position = getPosInFrontOfPos(localPlayer.position, localPlayer.heading, i * gap);
 			let heading = localPlayer.heading;
-			tempCiv = createCivilian(skin.model);
+			tempCiv = game.createPed(skin.model);
 			tempCiv.position = position;
 			tempCiv.heading = heading;
+			addToWorld(tempCiv);
 		}
 	}
 
@@ -267,6 +273,11 @@ addCommandHandler("pedgrid", function (cmdName, params) {
 	let colGap = (Number(splitParams[3]) || 2);
 	let rowGap = (Number(splitParams[4]) || 3);
 	let tempCiv = null;
+
+	if (skin == null) {
+		message("That skin is invalid!", errorMessageColour);
+		return false;
+	}
 
 	if (isConnected) {
 		for (let k = 1; k <= cols; k++) {
@@ -303,9 +314,10 @@ addCommandHandler("pedgrid", function (cmdName, params) {
 			for (let i = 1; i <= rows; i++) {
 				let position = getPosInFrontOfPos(getPosToRightOfPos(localPlayer.position, localPlayer.heading, k * rowGap), localPlayer.heading, i * colGap);
 				let heading = localPlayer.heading;
-				tempCiv = game.createCivilian(skin.model);
+				tempCiv = game.createPed(skin.model);
 				tempCiv.position = position;
 				tempCiv.heading = heading;
+				addToWorld(tempCiv);
 			}
 		}
 	}
@@ -483,7 +495,7 @@ addCommandHandler("ped_enterveh", function (cmdName, params) {
 
 	let civilians = getCiviliansFromParams(splitParams[0]);
 	let vehicles = getVehiclesFromParams(splitParams[1]);
-	let driver = Number(splitParams[1]) || 1;
+	let driver = (splitParams.length > 2) ? Number(splitParams[2]) || 0 : 1;
 
 	let outputText = ``;
 
@@ -527,7 +539,7 @@ addCommandHandler("ped_lookatveh", function (cmdName, params) {
 
 	let civilians = getCiviliansFromParams(splitParams[0]);
 	let vehicles = getVehiclesFromParams(splitParams[1]);
-	let duration = Number(splitParams[1]) || 5000;
+	let duration = Number(splitParams[2]) || 5000;
 
 	let outputText = ``;
 
@@ -580,10 +592,6 @@ addCommandHandler("ped_exitveh", function (cmdName, params) {
 
 	if (isConnected) {
 		triggerNetworkEvent("sb.c.exitveh", getPedsIdsArray(civilians));
-	} else {
-		civilians.forEach(function (civilian) {
-			setCivilianStamina(civilian, stamina);
-		});
 	}
 
 	if (civilians.length > 1) {
@@ -642,9 +650,9 @@ addCommandHandler("ped_staminadur", function (cmdName, params) {
 	}
 
 	if (civilians.length > 1) {
-		outputText = `set ${civilians.length} peds stamina to ${stamina} (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${civilians.length} peds stamina duration to ${String(staminaDuration)} (using /${cmdName.toLowerCase()})`;
 	} else {
-		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped's stamina to ${String(stamina)} (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped's stamina duration to ${String(staminaDuration)} (using /${cmdName.toLowerCase()})`;
 	}
 
 	outputSandboxMessage(outputText);
@@ -862,6 +870,11 @@ addCommandHandler("ped_syncer", function (cmdName, params) {
 		return false;
 	}
 
+	if (!getClientFromParams(clientName)) {
+		message("That player doesn't exist!", errorMessageColour);
+		return false;
+	}
+
 	if (isConnected) {
 		triggerNetworkEvent("sb.c.syncer", getPedsIdsArray(civilians), clientName);
 	}
@@ -881,14 +894,14 @@ addCommandHandler("ped_syncer", function (cmdName, params) {
 
 addCommandHandler("ped_health", function (cmdName, params) {
 	if (isParamsInvalid(params)) {
-		message(`Command: /${cmdName} <ped> <rotation>`, syntaxMessageColour);
+		message(`Command: /${cmdName} <ped> <health>`, syntaxMessageColour);
 		return false;
 	}
 
 	let splitParams = params.split(" ");
 
 	let civilians = getCiviliansFromParams(splitParams[0]);
-	let armour = Number(splitParams[1]) || 100;
+	let health = Number(splitParams[1]) || 100;
 
 	let outputText = ``;
 
@@ -898,10 +911,10 @@ addCommandHandler("ped_health", function (cmdName, params) {
 	}
 
 	if (isConnected) {
-		triggerNetworkEvent("sb.c.armour", getPedsIdsArray(civilians), armour);
+		triggerNetworkEvent("sb.c.health", getPedsIdsArray(civilians), health);
 	} else {
 		civilians.forEach(function (civilian) {
-			civilian.armour = armour;
+			civilian.health = health;
 		});
 	}
 
@@ -988,7 +1001,7 @@ addCommandHandler("ped_walkfwd", function (cmdName, params) {
 	} else {
 		civilians.forEach(function (civilian) {
 			let position = getPosInFrontOfPos(civilian.position, civilian.heading, distance);
-			makeCivilianWalkTo(civilian, position.x, position.y, position.z);
+			makeCivilianWalkTo(civilian, position);
 		});
 	}
 
@@ -1029,7 +1042,7 @@ addCommandHandler("ped_runfwd", function (cmdName, params) {
 	} else {
 		civilians.forEach(function (civilian) {
 			let position = getPosInFrontOfPos(civilian.position, civilian.heading, distance);
-			makeCivilianRunTo(civilian, position.x, position.y, position.z);
+			makeCivilianRunTo(civilian, position);
 		});
 	}
 
@@ -1081,7 +1094,7 @@ addCommandHandler("ped_sprintfwd", function (cmdName, params) {
 	} else {
 		civilians.forEach(function (civilian) {
 			let position = getPosInFrontOfPos(civilian.position, civilian.heading, distance);
-			makeCivilianSprintTo(civilian, position.x, position.y, position.z)
+			makeCivilianSprintTo(civilian, position)
 		});
 	}
 
@@ -1135,7 +1148,7 @@ addCommandHandler("ped_follow", function (cmdName, params) {
 
 // ----------------------------------------------------------------------------
 
-addCommandHandler("ped_follow", function (cmdName, params) {
+addCommandHandler("ped_unfollow", function (cmdName, params) {
 	if (isParamsInvalid(params)) {
 		message(`Command: /${cmdName} <ped> <player name/id>`, syntaxMessageColour);
 		return false;
@@ -1225,6 +1238,11 @@ addCommandHandler("ped_gun", function (cmdName, params) {
 	let splitParams = params.split(" ");
 
 	let civilians = getCiviliansFromParams(splitParams[0]);
+	if (splitParams.length < 2) {
+		message(`Command: /${cmdName} <ped> <weapon> [ammo] [hold 1/0]`, syntaxMessageColour);
+		return false;
+	}
+
 	let weapon = getWeaponFromParams(splitParams[1]);
 	let ammo = Number(splitParams[2]) || 100;
 	let holdGun = Number(splitParams[3]) || 1;
@@ -1575,7 +1593,7 @@ addCommandHandler("ped_god", function (cmdName, params) {
 	let splitParams = params.split(" ");
 
 	let civilians = getCiviliansFromParams(splitParams[0]);
-	let godMode = Number(splitParams[1]) || 1;
+	let godMode = (splitParams.length > 1) ? Number(splitParams[1]) || 0 : 1;
 
 	let outputText = ``;
 
@@ -1614,7 +1632,7 @@ addCommandHandler("ped_crouch", function (cmdName, params) {
 	let splitParams = params.split(" ");
 
 	let civilians = getCiviliansFromParams(splitParams[0]);
-	let crouchState = Number(splitParams[1]) || 1;
+	let crouchState = (splitParams.length > 1) ? Number(splitParams[1]) || 0 : 1;
 
 	let outputText = ``;
 
@@ -1658,7 +1676,7 @@ addCommandHandler("ped_waitstate", function (cmdName, params) {
 
 	let civilians = getCiviliansFromParams(splitParams[0]);
 	let waitState = Number(splitParams[1]) || 0;
-	let time = Number(splitParams[1]) || 10000;
+	let time = Number(splitParams[2]) || 10000;
 
 	let outputText = ``;
 
@@ -1676,7 +1694,7 @@ addCommandHandler("ped_waitstate", function (cmdName, params) {
 	}
 
 	if (civilians.length > 1) {
-		outputText = `set ${civilians.length} peds wait state to ${String(getPedWaitStateName(waitState, game.game))} for ${Sring(time)} milliseconds (using /${cmdName.toLowerCase()})`;
+		outputText = `set ${civilians.length} peds wait state to ${String(getPedWaitStateName(waitState, game.game))} for ${String(time)} milliseconds (using /${cmdName.toLowerCase()})`;
 	} else {
 		outputText = `set ${getProperCivilianPossessionText(splitParams[0]).toLowerCase()} ${(getSkinFromParams(String(civilians[0].skin), game.game) || { name: String(civilians[0].skin) }).name} ped wait state to ${String(getPedWaitStateName(waitState, game.game))} for ${String(time)} milliseconds (using /${cmdName.toLowerCase()})`;
 	}
@@ -2042,6 +2060,11 @@ addCommandHandler("ped_aimatplr", function (cmdName, params) {
 	let civilians = getCiviliansFromParams(splitParams[0]);
 	let targetClient = getClientFromParams(splitParams.slice(1).join(" "));
 
+	if (!targetClient || targetClient.player == null) {
+		message("That player doesn't exist!", errorMessageColour);
+		return false;
+	}
+
 	let outputText = ``;
 
 	if (civilians.length == 0) {
@@ -2226,7 +2249,6 @@ function getCiviliansFromParams(params = "") {
 			selected = civilians;
 			break;
 
-		case "r":
 		case "random":
 		case "any":
 			selected.push(getRandomCivilian());
@@ -2240,6 +2262,13 @@ function getCiviliansFromParams(params = "") {
 	}
 
 	return selected.filter((civilian) => civilian != null);
+}
+
+// ----------------------------------------------------------------------------
+
+function getRandomCivilian() {
+	let civilians = getCivilians();
+	return civilians[Math.floor(Math.random() * civilians.length)];
 }
 
 // ----------------------------------------------------------------------------

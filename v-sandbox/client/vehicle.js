@@ -44,12 +44,12 @@ function spawnVehicleCommand(cmdName, params) {
 	}
 
 	// Spawn protection
-	getResources().filter(resource => resource.isStarted && typeof resource.exports.vGetSpawns != "undefined").forEach((resource) => {
-		if(resource.exports.vGetSpawns().some(spawn => spawn.noVehicleSpawnRange >= localPlayer.position.distance(spawn.position))) {
-			message("Leave the spawn area first!", errorMessageColour);
-			return false;
-		}
-	});
+	// A return inside forEach would not stop the command, so use some()
+	let nearSpawn = getResources().filter(resource => resource.isStarted && typeof resource.exports.vGetSpawns != "undefined").some(resource => resource.exports.vGetSpawns().some(spawn => spawn.noVehicleSpawnRange >= localPlayer.position.distance(spawn.position)));
+	if (nearSpawn) {
+		message("Leave the spawn area first!", errorMessageColour);
+		return false;
+	}
 
 	let thisVeh = false;
 	if (game.game == V_GAME_GTA_IV) {
@@ -314,7 +314,7 @@ addCommandHandler("veh_upgrade", function (cmdName, params) {
 		return false;
 	}
 
-	if (upgradeId == false) {
+	if (upgradeId === false) {
 		message("That upgrade does not exist!", errorMessageColour);
 		return false;
 	}
@@ -361,7 +361,7 @@ addCommandHandler("veh_downgrade", function (cmdName, params) {
 		return false;
 	}
 
-	if (upgradeId == false) {
+	if (upgradeId === false) {
 		message("That upgrade does not exist!", errorMessageColour);
 		return false;
 	}
@@ -672,7 +672,7 @@ addCommandHandler("veh_door", function (cmdName, params) {
 	let splitParams = params.split(" ");
 	let vehicles = getVehiclesFromParams(splitParams[0]);
 	let doorId = Number(splitParams[1]) || 0;
-	let doorState = Number(splitParams[2]) || vehicles[i].getDoorStatus(doorId);
+	let doorState = Number(splitParams[2]) || (vehicles.length > 0 ? vehicles[0].getDoorStatus(doorId) : 0);
 
 	let outputText = ``;
 
@@ -728,7 +728,7 @@ addCommandHandler("veh_wheel", function (cmdName, params) {
 		triggerNetworkEvent("sb.v.wheel", getVehicleIdsArray(vehicles), wheelId, wheelState);
 	} else {
 		vehicles.forEach(function (vehicle) {
-			vehicle.setWheelStatus(wheelId, doorState);
+			vehicle.setWheelStatus(wheelId, wheelState);
 		});
 	}
 
@@ -855,7 +855,7 @@ addCommandHandler("veh_god", function (cmdName, params) {
 
 	let splitParams = params.split(" ");
 	let vehicles = getVehiclesFromParams(splitParams[0]);
-	let godMode = (Number(splitParams[1]) || 1);
+	let godMode = ((splitParams.length > 1) ? Number(splitParams[1]) || 0 : 1);
 
 	let outputText = ``;
 
@@ -888,6 +888,7 @@ addCommandHandler("veh_god", function (cmdName, params) {
 addCommandHandler("veh_syncer", function (cmdName, params) {
 	if (!isConnected) {
 		message("This command cannot be used offline!", errorMessageColour);
+		return false;
 	}
 
 	if (isParamsInvalid(params)) {
@@ -903,6 +904,11 @@ addCommandHandler("veh_syncer", function (cmdName, params) {
 
 	if (vehicles.length == 0) {
 		message("No vehicles found! Use '/help vehicle' for information.", errorMessageColour);
+		return false;
+	}
+
+	if (!getClientFromName(clientName)) {
+		message("That player doesn't exist!", errorMessageColour);
 		return false;
 	}
 
@@ -1682,8 +1688,8 @@ addCommandHandler("veh_drivetopos", function (cmdName, params) {
 	let splitParams = params.split(" ");
 	let vehicles = getVehiclesFromParams(splitParams[0]);
 	let x = Number(splitParams[1]) || 0.0;
-	let y = Number(splitParams[1]) || 0.0;
-	let z = Number(splitParams[1]) || 0.0;
+	let y = Number(splitParams[2]) || 0.0;
+	let z = Number(splitParams[3]) || 0.0;
 
 	let outputText = ``;
 
@@ -1731,6 +1737,11 @@ addCommandHandler("veh_driveto", function (cmdName, params) {
 
 	if (vehicles.length == 0) {
 		message("No vehicles found! Use '/help vehicle' for information.", errorMessageColour);
+		return false;
+	}
+
+	if (locationName == "") {
+		message("Invalid location name!", errorMessageColour);
 		return false;
 	}
 
@@ -1992,7 +2003,19 @@ addCommandHandler("veh_lightflag", function (cmdName, params) {
 
 // ----------------------------------------------------------------------------
 
+function getRandomVehicle() {
+	let vehicles = getVehicles();
+	return vehicles[Math.floor(Math.random() * vehicles.length)];
+}
+
+// ----------------------------------------------------------------------------
+
 function getVehiclesFromParams(params = "") {
+	// Drop empty entries ("mine" while on foot, "last" or "closest" with no vehicles)
+	return findVehiclesFromParams(params).filter(vehicle => vehicle != null);
+}
+
+function findVehiclesFromParams(params = "") {
 	let vehicles = getElementsByType(ELEMENT_VEHICLE);
 	params = String(params);
 
@@ -2024,7 +2047,6 @@ function getVehiclesFromParams(params = "") {
 		case "all":
 			return getVehicles();
 
-		case "r":
 		case "random":
 		case "any":
 			return [getRandomVehicle()];
@@ -2033,7 +2055,7 @@ function getVehiclesFromParams(params = "") {
 			if (isNaN(params)) {
 				let peds = getPeds();
 				for (let i in peds) {
-					if (peds[i].name.toLowerCase().indexOf(params.toLowerCase()) != -1) {
+					if ((peds[i].name || "").toLowerCase().indexOf(params.toLowerCase()) != -1) {
 						return [peds[i].vehicle];
 					}
 				}
@@ -2045,7 +2067,6 @@ function getVehiclesFromParams(params = "") {
 			return [];
 	}
 
-	return false;
 }
 
 /*
@@ -4305,3 +4326,31 @@ addCommandHandler("veh_headlightscale", function (cmdName, params) {
 
 // ----------------------------------------------------------------------------
 
+// ----------------------------------------------------------------------------
+
+addNetworkHandler("sb.v.light", function (vehicleIds, lightId, lightState) {
+	vehicleIds.forEach(function (vehicleId) {
+		let vehicle = getElementFromId(vehicleId);
+		if (vehicle != null) {
+			vehicle.setLightStatus(lightId, lightState);
+		}
+	});
+});
+
+addNetworkHandler("sb.v.panel", function (vehicleIds, panelId, panelState) {
+	vehicleIds.forEach(function (vehicleId) {
+		let vehicle = getElementFromId(vehicleId);
+		if (vehicle != null) {
+			vehicle.setPanelStatus(panelId, panelState);
+		}
+	});
+});
+
+addNetworkHandler("sb.v.handling", function (vehicleIds, handlingIndex) {
+	vehicleIds.forEach(function (vehicleId) {
+		let vehicle = getElementFromId(vehicleId);
+		if (vehicle != null) {
+			vehicle.handlingIndex = handlingIndex;
+		}
+	});
+});

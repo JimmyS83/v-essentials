@@ -3,6 +3,9 @@
 addNetworkHandler(`sb.w.garage`, function (client, garageId, state) {
 	let outputMessage = ``;
 
+	if (typeof gameGarages[server.game][garageId] == "undefined") {
+		return false;
+	}
 	gameGarages[server.game][garageId][3] = state;
 
 	triggerNetworkEvent(`sb.w.garage`, null, garageId, gameGarages[server.game][garageId][3]);
@@ -61,6 +64,7 @@ addNetworkHandler(`sb.w.planes`, function (client, state) {
 
 	planesEnabled[server.game] = state;
 	game.planesEnabled = state;
+	triggerNetworkEvent(`sb.w.planes`, null, state);
 
 	outputMessage = String((planesEnabled[server.game]) ? `enabled` : `disabled`) + ` airplanes`;
 	outputSandboxMessage(client, outputMessage);
@@ -76,7 +80,7 @@ addNetworkHandler(`sb.w.ssvbridge`, function (client, state) {
 
 	let outputMessage = ``;
 
-	ssvBridgeEnabled = state;
+	ssvBridgeEnabled[server.game] = state;
 	game.ssvBridgeEnabled = state;
 
 	outputMessage = String((state) ? `enabled` : `disabled`) + ` the Shoreside Vale bridge`;

@@ -183,7 +183,6 @@ addCommandHandler("lookatveh", function (cmdName, params) {
 	if (isConnected) {
 		triggerNetworkEvent("sb.p.lookat", vehicles[0].position);
 	} else {
-		t
 		localPlayer.lookAt(vehicles[0].position);
 	}
 	
@@ -243,9 +242,9 @@ addCommandHandler("bikegod", function (cmdName, params) {
 	let splitParams = params.split(" ");
 	let bikeGod = Number(splitParams[0]) || 0;
 
-	localPlayer.canBeKnockedOffBike = !!bikeGod;
+	localPlayer.canBeKnockedOffBike = !bikeGod;
 
-	let outputText = `${(!!bikeGod) ? "disabled" : "enabled"}} their bike fall-off. They can ${(!!bikeGod) ? "not" : "now"} be knocked off bikes (using /${cmdName.toLowerCase()})`;
+	let outputText = `${(!!bikeGod) ? "disabled" : "enabled"} their bike fall-off. They can ${(!!bikeGod) ? "not" : "now"} be knocked off bikes (using /${cmdName.toLowerCase()})`;
 	outputSandboxMessage(outputText);
 	return true;
 });
@@ -270,7 +269,7 @@ addCommandHandler("mission", function (cmdName, params) {
 
 	let missionId = getMissionIdFromParams(params, game.game);
 
-	if (!missionId) {
+	if (missionId === false) {
 		message("That mission doesn't exist!", errorMessageColour);
 		return false;
 	}
@@ -337,7 +336,14 @@ function giveWeaponCommand(cmdName, params) {
 		return false;
 	}
 
-	let weapon = getWeaponFromParams(params, thisGame);
+	// /gun <name or id> [ammo] - names can have spaces, a trailing number is the ammo
+	let words = params.trim().split(" ");
+	let ammo = 99999;
+	if (words.length > 1 && !isNaN(words[words.length - 1])) {
+		ammo = Number(words.pop());
+	}
+
+	let weapon = getWeaponFromParams(words.join(" "), thisGame);
 
 	if (weapon == undefined) {
 		message("❗ Invalid weapon ID or name! Use /guns for a list", errorMessageColour);
@@ -345,11 +351,11 @@ function giveWeaponCommand(cmdName, params) {
 	}
 
 	if(thisGame == V_GAME_MAFIA_ONE) {
-		localPlayer.giveWeapon(weapon.id, weapon.clipAmmo, 99999, true);
+		localPlayer.giveWeapon(weapon.id, weapon.clipAmmo, ammo, true);
 	} else if(thisGame == V_GAME_MAFIA_TWO) {
-		localPlayer.giveWeapon(weapon.id, 99999);
+		localPlayer.giveWeapon(weapon.id, ammo);
 	} else {
-		localPlayer.giveWeapon(weapon.id, 99999, true);
+		localPlayer.giveWeapon(weapon.id, ammo, true);
 	}
 	
 	let outputText = `has been given a ${weapon.name} (using /gun)`;
@@ -406,7 +412,7 @@ addCommandHandler("fatness", function (cmdName, params) {
 		localPlayer.tommyFatness = amount;
 	}
 
-	let outputText = `set their ${statId} fatness to ${localPlayer.tommyFatness} (using /${cmdName.toLowerCase()})`;
+	let outputText = `set their fatness to ${localPlayer.tommyFatness} (using /${cmdName.toLowerCase()})`;
 	outputSandboxMessage(outputText);
 	return true;
 });
@@ -469,6 +475,11 @@ addCommandHandler("collisions", function (cmdName, params) {
 		return false;
 	}
 
+	if (isParamsInvalid(params)) {
+		message(`Syntax: /${cmdName} <1/0>`, syntaxMessageColour);
+		return false;
+	}
+
 	let splitParams = params.split(" ");
 	let collisionState = Number(splitParams[0]) || 0;
 
@@ -518,7 +529,7 @@ addCommandHandler("money", function (cmdName, params) {
 	if (!params || params == "") {
 		message("Your have $" + String(localPlayer.money), gameAnnounceColour);
 	} else {
-		let cash = Number(params) || 100;
+		let cash = (isNaN(Number(params)) ? 100 : Number(params));
 
 		if (cash > 99999999) {
 			cash = 99999999;
@@ -574,7 +585,7 @@ addCommandHandler("armour", function (cmdName, params) {
 	if (!params || params == "") {
 		message("Your armour is " + String(localPlayer.armour), gameAnnounceColour);
 	} else {
-		let armour = Number(params) || 100;
+		let armour = (isNaN(Number(params)) ? 100 : Number(params));
 
 		if (armour > 100) {
 			armour = 100;
@@ -622,32 +633,6 @@ addCommandHandler("warpinveh", function (cmdName, params) {
 });
 
 // ----------------------------------------------------------------------------
-
-addCommandHandler("warpinveh", function (cmdName, params) {
-	//if(game.game == V_GAME_GTA_IV) {
-	//	message(`The /${cmdName} command is not available on this game!`, errorMessageColour);
-	//	return false;
-	//}
-
-	if (isParamsInvalid(params)) {
-		message("Syntax: /civ_warpinveh <vehicle> <seat id>", syntaxMessageColour);
-		return false;
-	}
-
-	let splitParams = params.split(" ");
-
-	let vehicles = getVehiclesFromParams(splitParams[0]);
-	let seatID = Number(splitParams[1]) || 0;
-
-	if (vehicles.length == 0) {
-		message("No vehicles found!", errorMessageColour);
-		return false;
-	}
-
-	localPlayer.warpIntoVehicle(vehicles[0], seatID);
-
-	return true;
-});
 
 // ----------------------------------------------------------------------------
 
@@ -726,15 +711,16 @@ addCommandHandler("limb", function (cmdName, params) {
 	}
 
 	if (isParamsInvalid(params)) {
-		message("Syntax: /civ_warpinveh <vehicle> <seat id>", syntaxMessageColour);
+		message("Syntax: /limb <body part id>", syntaxMessageColour);
 		return false;
 	}
 
 	let bodyPartId = Number(params.split(" ")[0]) || 0;
 
 	if (!isNaN(Number(params))) {
-		if (bodyPartId < 0 || bodyPartId > pedComponents[game.game][bodyPartId].length) {
+		if (bodyPartId < 0 || bodyPartId >= pedComponents[game.game].length) {
 			message("That limb does not exist!", errorMessageColour);
+			return false;
 		}
 
 		triggerNetworkEvent("sb.p.limb", bodyPartId);
@@ -774,7 +760,7 @@ addCommandHandler("walkstyle", function (cmdName, params) {
 		triggerNetworkEvent("sb.p.walkstyle", params);
 	}
 
-	outputSandboxMessage(`has set their walk style to ${walkStyle} (using /${cmdName.toLowerCase()})`);
+	outputSandboxMessage(`has set their walk style to ${params} (using /${cmdName.toLowerCase()})`);
 	return true;
 });
 
@@ -833,7 +819,6 @@ addCommandHandler("helmet", function (cmdName, params) {
 	if (!!helmetState) {
 		outputText = `put on their helmet (using /helmet)`;
 	} else {
-		t
 		outputText = `took off their helmet (using /helmet)`;
 	}
 	outputSandboxMessage(outputText);
@@ -864,7 +849,7 @@ addCommandHandler("ba", function (cmdName, params) {
 
 addCommandHandler("up", function (cmdName, params) {
 	let distance = Number(params) || 5;
-	localPlayer.position = getPosAbovePos(localPlayer.position, localPlayer.heading, distance);
+	localPlayer.position = getPosAbovePos(localPlayer.position, distance);
 	let outputText = `teleported up ${distance} (using /${cmdName.toLowerCase()})`;
 	outputSandboxMessage(outputText);
 	return true;
@@ -874,7 +859,7 @@ addCommandHandler("up", function (cmdName, params) {
 
 addCommandHandler("dn", function (cmdName, params) {
 	let distance = Number(params) || 5;
-	localPlayer.position = getPosBelowPos(localPlayer.position, localPlayer.heading, distance);
+	localPlayer.position = getPosBelowPos(localPlayer.position, distance);
 	let outputText = `teleported down ${distance} (using /${cmdName.toLowerCase()})`;
 	outputSandboxMessage(outputText);
 	return true;
@@ -914,12 +899,20 @@ addCommandHandler("int", function (cmdName, params) {
 // ----------------------------------------------------------------------------
 
 addCommandHandler("gotoloc", function (cmdName, params) {
+	if (isParamsInvalid(params)) {
+		message(`Syntax: /${cmdName} <location name>`, syntaxMessageColour);
+		return false;
+	}
+
 	for (let i in gameLocations[game.game]) {
 		if (gameLocations[game.game][i][0].toLowerCase().indexOf(params.toLowerCase()) != -1) {
+			// Locations are stored as [x, y, z] arrays
+			let target = gameLocations[game.game][i][1];
+			let position = new Vec3(target[0], target[1], target[2]);
 			if (localPlayer.vehicle) {
-				localPlayer.vehicle.position = gameLocations[game.game][i][1];
+				localPlayer.vehicle.position = position;
 			} else {
-				localPlayer.position = gameLocations[game.game][i][1];
+				localPlayer.position = position;
 			}
 			outputSandboxMessage(`teleported to ${gameLocations[game.game][i][0]} (Using /${cmdName.toLowerCase()})`);
 			break;
@@ -1005,6 +998,11 @@ addCommandHandler("gotopos", function (command, params) {
 	let positionY = Number(splitParams[1].replace(",", ""));
 	let positionZ = Number(splitParams[2].replace(",", ""));
 
+	if (isNaN(positionX) || isNaN(positionY) || isNaN(positionZ)) {
+		message(`Syntax: /${command} <x> <y> <z>`, syntaxMessageColour);
+		return false;
+	}
+
 	if (localPlayer.vehicle != null) {
 		localPlayer.vehicle.velocity = new Vec3(0.0, 0.0, 0.0);
 		localPlayer.vehicle.turnVelocity = new Vec3(0.0, 0.0, 0.0);
@@ -1021,6 +1019,12 @@ addCommandHandler("gotopos", function (command, params) {
 
 addCommandHandler("dance", function (command, params) {
 	if (thisGame == V_GAME_MAFIA_TWO) {
+		message(`The /${command} command is not available on this game!`, errorMessageColour);
+		return false;
+	}
+
+	// Uses GTA IV natives only
+	if (game.game != V_GAME_GTA_IV) {
 		message(`The /${command} command is not available on this game!`, errorMessageColour);
 		return false;
 	}
@@ -1044,6 +1048,9 @@ addNetworkHandler("sb.p.skin", function (ped, skinId) {
 
 addNetworkHandler("sb.p.scale", function (playerId, scaleFactor) {
 	let player = getElementFromId(playerId);
+	if (player == null) {
+		return false;
+	}
 	scaleFactor = Number(scaleFactor);
 	let playerMatrix = player.matrix;
 	playerMatrix.setScale(new Vec3(scaleFactor, scaleFactor, scaleFactor));

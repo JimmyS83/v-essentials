@@ -12,7 +12,7 @@ addNetworkHandler(`sb.c.add`, function (client, modelId, position, heading) {
 		return;
 	}
 
-	let civilian = game.createCivilian(modelId, position);
+	let civilian = game.createPed(modelId, position);
 	civilian.heading = heading;
 	addToWorld(civilian);
 });
@@ -49,7 +49,10 @@ addNetworkHandler(`sb.c.stay`, function (client, civilianIds, stayState) {
 
 addNetworkHandler(`sb.c.follow`, function (client, civilianIds, entityId) {
 	civilianIds.forEach((civilianId) => {
-		getElementFromId(civilianId).setData(`sb.c.following`, entityId, true);
+		let civilian = getElementFromId(civilianId);
+		if (civilian != null) {
+			civilian.setData(`sb.c.following`, entityId, true);
+		}
 	});
 });
 
@@ -57,7 +60,10 @@ addNetworkHandler(`sb.c.follow`, function (client, civilianIds, entityId) {
 
 addNetworkHandler(`sb.c.defend`, function (client, civilianIds, entity) {
 	civilianIds.forEach((civilianId) => {
-		getElementFromId(civilianId).setData(`sb.c.defending`, entity, true);
+		let civilian = getElementFromId(civilianId);
+		if (civilian != null) {
+			civilian.setData(`sb.c.defending`, entity, true);
+		}
 	});
 });
 
@@ -65,7 +71,10 @@ addNetworkHandler(`sb.c.defend`, function (client, civilianIds, entity) {
 
 addNetworkHandler(`sb.c.facing`, function (client, civilianIds, entity) {
 	civilianIds.forEach((civilianId) => {
-		getElementFromId(civilianId).setData(`sb.c.facing`, entity, true);
+		let civilian = getElementFromId(civilianId);
+		if (civilian != null) {
+			civilian.setData(`sb.c.facing`, entity, true);
+		}
 	});
 });
 
@@ -628,15 +637,27 @@ addNetworkHandler(`sb.c.waitstate`, function (client, civilianIds, waitState, ti
 
 addNetworkHandler(`sb.c.scale`, function (client, civilianIds, scale) {
 	civilianIds.forEach(function (civilianId) {
-		getElementFromId(civilianId).setData(`sb.scale`, scale, true);
+		let civilian = getElementFromId(civilianId);
+		if (civilian != null) {
+			civilian.setData(`sb.c.scale`, scale, true);
+		}
 	});
 });
 
 // ----------------------------------------------------------------------------
 
 addNetworkHandler(`sb.c.syncer`, function (client, civilianIds, targetClient) {
+	// The client sends a player name or ID
+	let target = getClientFromParams(targetClient);
+	if (!target) {
+		return false;
+	}
+
 	civilianIds.forEach(function (civilianId) {
-		getElementFromId(civilianId).setSyncer(targetClient.index, true);
+		let civilian = getElementFromId(civilianId);
+		if (civilian != null) {
+			civilian.setSyncer(target.index, true);
+		}
 	});
 });
 
@@ -644,7 +665,14 @@ addNetworkHandler(`sb.c.syncer`, function (client, civilianIds, targetClient) {
 
 addEventHandler((server.game == V_GAME_MAFIA_TWO) ? `OnPedDeath` : `OnPedWasted`, function (event, ped) {
 	if (!ped.isType(ELEMENT_PLAYER)) {
-		setTimeout(destroyElement, 7500, ped);
+		let pedId = ped.id;
+		setTimeout(function () {
+			// It may have been deleted in the meantime
+			let deadPed = getElementFromId(pedId);
+			if (deadPed != null) {
+				destroyElement(deadPed);
+			}
+		}, 7500);
 	}
 });
 
@@ -951,3 +979,64 @@ addNetworkHandler(`sb.c.stop`, function (client, civilianIds) {
 });
 
 // ----------------------------------------------------------------------------
+
+// ----------------------------------------------------------------------------
+
+addNetworkHandler(`sb.c.stopfollowing`, function (client, civilianIds) {
+	// Accepts a single ped element, a single ID or an array of IDs
+	let list = Array.isArray(civilianIds) ? civilianIds : [civilianIds];
+	list.forEach(function (entry) {
+		let civilian = (typeof entry == "number") ? getElementFromId(entry) : entry;
+		if (civilian == null) {
+			return;
+		}
+		civilian.removeData(`sb.c.following`);
+	});
+});
+
+// ----------------------------------------------------------------------------
+
+addNetworkHandler(`sb.c.stopfacing`, function (client, civilianIds) {
+	// Accepts a single ped element, a single ID or an array of IDs
+	let list = Array.isArray(civilianIds) ? civilianIds : [civilianIds];
+	list.forEach(function (entry) {
+		let civilian = (typeof entry == "number") ? getElementFromId(entry) : entry;
+		if (civilian == null) {
+			return;
+		}
+		civilian.removeData(`sb.c.facing`);
+	});
+});
+
+// ----------------------------------------------------------------------------
+
+addNetworkHandler(`sb.c.nofollow`, function (client, civilianIds) {
+	// Accepts a single ped element, a single ID or an array of IDs
+	let list = Array.isArray(civilianIds) ? civilianIds : [civilianIds];
+	list.forEach(function (entry) {
+		let civilian = (typeof entry == "number") ? getElementFromId(entry) : entry;
+		if (civilian == null) {
+			return;
+		}
+		civilian.removeData(`sb.c.following`);
+	});
+});
+
+// ----------------------------------------------------------------------------
+
+addNetworkHandler(`sb.c.health`, function (client, civilianIds, health) {
+	civilianIds.forEach(function (civilianId) {
+		let civilian = getElementFromId(civilianId);
+		if (civilian == null) {
+			return;
+		}
+
+		civilian.setData(`v.health`, health, true);
+		triggerNetworkEvent(`v.data`, null, civilian.id, `v.health`);
+		setTimeout(function () {
+			if (civilian.id != -1 && civilian.getData(`v.health`) != null) {
+				civilian.removeData(`v.health`);
+			}
+		}, actionDataRemoveDelay);
+	});
+});

@@ -172,7 +172,7 @@ let gameLocations = [
 		["North Point Mall", [486.50, 1124.89, 16.348], 1.610, null],
 		["Ocean View Hotel", [238.14, -1280.48, 11.071], 1.282, null],
 		["Ocean Beach Fuel Station", [63.32, -1074.50, 10.006], 0.102, null],
-		["Ken Rosenberg's Office", [115.48, -823.76, 10.463], -2.221, null]
+		["Ken Rosenberg's Office", [115.48, -823.76, 10.463], -2.221, null],
 
 		// Bar, Restaurants and Food
 		["Little Havana Donut Shop", [-856.28, -649.32, 11.047], 1.700, null],
@@ -185,7 +185,7 @@ let gameLocations = [
 
 		// Tool Shops
 		["Little Havana Tool Shop", [-969.01, -684.27, 11.456], -2.994, null],
-		["Washington Beach Tool Shop", [197.83, -486.04, 11.127], 0.000, null]
+		["Washington Beach Tool Shop", [197.83, -486.04, 11.127], 0.000, null],
 
 		// Gunshops
 		["Ocean Beach Ammunation", [-53.41, -1482.25, 10.293], 1.441, null],
@@ -5040,8 +5040,8 @@ function makeReadableTime(hour, minute) {
 // ----------------------------------------------------------------------------
 
 function getPosToRightOfPos(pos, angle, distance) {
-	let x = (pos.x + ((Math.cos((-angle + 1.57) + (Math.PI / 2))) * distance));
-	let y = (pos.y + ((Math.sin((-angle + 1.57) + (Math.PI / 2))) * distance));
+	let x = (pos.x + ((Math.cos(angle)) * distance));
+	let y = (pos.y + ((Math.sin(angle)) * distance));
 
 	let rightPos = new Vec3(x, y, pos.z);
 
@@ -5085,8 +5085,8 @@ function getPosBehindPos(pos, angle, distance) {
 	let z = pos.z;
 
 	if (thisGame != V_GAME_MAFIA_ONE) {
-		x = (pos.x + ((Math.cos(-angle + (Math.PI / 2))) * distance));
-		y = (pos.y + ((Math.sin(-angle + (Math.PI / 2))) * distance));
+		x = (pos.x + ((Math.cos(angle - (Math.PI / 2))) * distance));
+		y = (pos.y + ((Math.sin(angle - (Math.PI / 2))) * distance));
 	} else {
 		x = (pos.x + ((Math.cos(angle + (Math.PI / 2))) * distance));
 		z = (pos.z + ((Math.sin(angle + (Math.PI / 2))) * distance));
@@ -5098,21 +5098,21 @@ function getPosBehindPos(pos, angle, distance) {
 // ----------------------------------------------------------------------------
 
 function getPosAbovePos(pos, distance) {
-	return new Vec3(
-		pos.x, 
-		(thisGame == V_GAME_MAFIA_ONE) ? pos.y + distance : pos.y, 
-		(thisGame == V_GAME_MAFIA_ONE) ? pos.z + distance : pos.z
-	);
+	// Mafia 1 uses Y as the vertical axis, the other games use Z
+	if (thisGame == V_GAME_MAFIA_ONE) {
+		return new Vec3(pos.x, pos.y + distance, pos.z);
+	}
+	return new Vec3(pos.x, pos.y, pos.z + distance);
 }
 
 // ----------------------------------------------------------------------------
 
 function getPosBelowPos(pos, distance) {
-	return new Vec3(
-		pos.x, 
-		(thisGame == V_GAME_MAFIA_ONE) ? pos.y - distance : pos.y, 
-		(thisGame == V_GAME_MAFIA_ONE) ? pos.z - distance : pos.z
-	);
+	// Mafia 1 uses Y as the vertical axis, the other games use Z
+	if (thisGame == V_GAME_MAFIA_ONE) {
+		return new Vec3(pos.x, pos.y - distance, pos.z);
+	}
+	return new Vec3(pos.x, pos.y, pos.z - distance);
 }
 
 // ----------------------------------------------------------------------------
@@ -5160,19 +5160,31 @@ function getAngleInCircleFromCenter(center, total, current) {
 // ----------------------------------------------------------------------------
 
 function getClosestPlayer(pos) {
-	return getElementsByType(ELEMENT_PED).reduce((i, j) => ((i.position.distance(pos) <= j.position.distance(pos)) ? i : j));
+	let elements = getElementsByType(ELEMENT_PLAYER);
+	if (elements.length == 0) {
+		return null;
+	}
+	return elements.reduce((i, j) => ((i.position.distance(pos) <= j.position.distance(pos)) ? i : j));
 }
 
 // ----------------------------------------------------------------------------
 
 function getClosestVehicle(pos) {
-	return getElementsByType(ELEMENT_VEHICLE).reduce((i, j) => ((i.position.distance(pos) <= j.position.distance(pos)) ? i : j));
+	let elements = getElementsByType(ELEMENT_VEHICLE);
+	if (elements.length == 0) {
+		return null;
+	}
+	return elements.reduce((i, j) => ((i.position.distance(pos) <= j.position.distance(pos)) ? i : j));
 }
 
 // ----------------------------------------------------------------------------
 
 function getClosestCivilian(pos) {
-	return getElementsByType(ELEMENT_PED).filter(ped => !ped.isType(ELEMENT_PLAYER)).reduce((i, j) => ((i.position.distance(pos) <= j.position.distance(pos)) ? i : j));
+	let elements = getElementsByType(ELEMENT_PED).filter(ped => !ped.isType(ELEMENT_PLAYER));
+	if (elements.length == 0) {
+		return null;
+	}
+	return elements.reduce((i, j) => ((i.position.distance(pos) <= j.position.distance(pos)) ? i : j));
 }
 
 // ----------------------------------------------------------------------------
@@ -5253,7 +5265,7 @@ function getMissionIdFromParams(params, gameId = thisGame) {
 	if (isNaN(params)) {
 		return getMissionIdFromName(params, gameId);
 	} else {
-		if (typeof missionNames[gameId][Number(params)] != undefined) {
+		if (typeof missionNames[gameId][Number(params)] != "undefined") {
 			return Number(params);
 		}
 	}
@@ -5265,7 +5277,7 @@ function getMissionIdFromParams(params, gameId = thisGame) {
 
 function getGarageIdFromParams(params, gameId = thisGame) {
 	if (isNaN(params)) {
-		return getGarageIdFromName(params);
+		return getGarageIdFromName(params, gameId);
 	} else {
 		if (!isValidGarageId(Number(params))) {
 			return false;
@@ -5329,7 +5341,7 @@ function getGarageIdFromName(params, gameId = thisGame) {
 // ----------------------------------------------------------------------------
 
 function isValidGarageId(params, gameId = thisGame) {
-	if (gameGarages[gameId][Number(params)] != "undefined") {
+	if (typeof gameGarages[gameId][Number(params)] != "undefined") {
 		return true;
 	}
 
@@ -5398,7 +5410,10 @@ function replaceEmojiInString(message) {
 // ----------------------------------------------------------------------------
 
 function getClientFromName(name) {
-	return getClients().find(client => client.name.toLowerCase().indexOf(name.toLowerCase()) ) || false;
+	let search = String(name).toLowerCase();
+	let clients = getClients();
+	// An exact match wins over a partial one
+	return clients.find(client => client.name.toLowerCase() == search) || clients.find(client => client.name.toLowerCase().indexOf(search) != -1) || false;
 }
 
 // ----------------------------------------------------------------------------
@@ -5510,7 +5525,7 @@ function getCardinalDirection(pos1, pos2) {
 function getTimeDifferenceDisplay(unixTimeOne, unixTimeTwo) {
 	let timeDifference = unixTimeOne - unixTimeTwo;
 	let hours = Math.floor(timeDifference / 3600);
-	let minutes = Math.floor(timeDifference / 60);
+	let minutes = Math.floor(timeDifference / 60) % 60;
 	let hourString = "";
 	let minuteString = "";
 
@@ -5523,7 +5538,7 @@ function getTimeDifferenceDisplay(unixTimeOne, unixTimeTwo) {
 	if (minutes == 1) {
 		minuteString = "1 minute";
 	} else {
-		minuteString = String(minutes) + " minute";
+		minuteString = String(minutes) + " minutes";
 	}
 
 	return hourString + " and " + minuteString;
@@ -5544,7 +5559,7 @@ function getPlayersInRange(position, range) {
 // ----------------------------------------------------------------------------
 
 function getCiviliansInRange(position, range) {
-	return getElementsByType(ELEMENT_PED).filter(ped = !ped.isType(ELEMENT_PLAYER)).filter((civilian) => position.distance(civilian.position) <= range);
+	return getElementsByType(ELEMENT_PED).filter(ped => !ped.isType(ELEMENT_PLAYER) && position.distance(ped.position) <= range);
 }
 
 // ----------------------------------------------------------------------------
@@ -5649,7 +5664,6 @@ function getProperVehiclePossessionText(params = "") {
 		case "all":
 			return "all";
 
-		case "r":
 		case "random":
 		case "any":
 			return "a random";
@@ -5658,7 +5672,7 @@ function getProperVehiclePossessionText(params = "") {
 			if (isNaN(params)) {
 				let peds = getPeds();
 				for (let i in peds) {
-					if (peds[i].name.toLowerCase().indexOf(params.toLowerCase()) != -1) {
+					if ((peds[i].name || "").toLowerCase().indexOf(params.toLowerCase()) != -1) {
 						return peds[i].name + "'s";
 					}
 				}
@@ -5702,7 +5716,6 @@ function getProperCivilianPossessionText(params = "") {
 		case "all":
 			return "All";
 
-		case "r":
 		case "random":
 		case "any":
 			return "The random";
@@ -5711,7 +5724,7 @@ function getProperCivilianPossessionText(params = "") {
 			if (isNaN(params)) {
 				let peds = getPeds();
 				for (let i in peds) {
-					if (peds[i].name.toLowerCase().indexOf(params.toLowerCase()) != -1) {
+					if ((peds[i].name || "").toLowerCase().indexOf(params.toLowerCase()) != -1) {
 						return peds[i].name + "'s";
 					}
 				}

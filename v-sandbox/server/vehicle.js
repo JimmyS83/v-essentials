@@ -11,10 +11,15 @@ addNetworkHandler(`sb.v.add`, function (client, model, position, heading) {
 	tempVehicle.heading = heading;
 	//triggerNetworkEvent("sb.warpInVehicle", client, tempVehicle.id, 0);
 
+	let clientName = client.name;
+
 	setTimeout(function () {
+		if (tempVehicle.id == -1) {
+			return;
+		}
 		// Element data must be serializable - a client object serializes to nothing and makes the receiving machine
 		// reject the vehicle's whole create packet, so store the name instead.
-		tempVehicle.setData(`sb.v.addedby`, client.name, false);
+		tempVehicle.setData(`sb.v.addedby`, clientName, false);
 	}, 500);
 });
 
@@ -150,8 +155,15 @@ addNetworkHandler(`sb.v.light`, function (client, vehicleIds, lightID, lightStat
 // ----------------------------------------------------------------------------
 
 addNetworkHandler(`sb.v.syncer`, function (client, vehicleIds, targetClient) {
+	if (targetClient == null || targetClient === false) {
+		return false;
+	}
+
 	vehicleIds.forEach(function (vehicleId) {
-		getElementFromId(vehicleId).setSyncer(targetClient.index, true);
+		let vehicle = getElementFromId(vehicleId);
+		if (vehicle != null) {
+			vehicle.setSyncer(targetClient.index, true);
+		}
 	});
 });
 
@@ -373,7 +385,10 @@ addNetworkHandler(`sb.v.health`, function (client, vehicleIds, health) {
 
 addNetworkHandler(`sb.v.colour1`, function (client, vehicleIds, colour1) {
 	vehicleIds.forEach(function (vehicleId) {
-		getElementFromId(vehicleId).colour1 = colour1;
+		let vehicle = getElementFromId(vehicleId);
+		if (vehicle != null) {
+			vehicle.colour1 = colour1;
+		}
 	});
 });
 
@@ -381,7 +396,10 @@ addNetworkHandler(`sb.v.colour1`, function (client, vehicleIds, colour1) {
 
 addNetworkHandler(`sb.v.colour2`, function (client, vehicleIds, colour2) {
 	vehicleIds.forEach(function (vehicleId) {
-		getElementFromId(vehicleId).colour2 = colour2;
+		let vehicle = getElementFromId(vehicleId);
+		if (vehicle != null) {
+			vehicle.colour2 = colour2;
+		}
 	});
 });
 
@@ -389,7 +407,10 @@ addNetworkHandler(`sb.v.colour2`, function (client, vehicleIds, colour2) {
 
 addNetworkHandler(`sb.v.colour3`, function (client, vehicleIds, colour3) {
 	vehicleIds.forEach(function (vehicleId) {
-		getElementFromId(vehicleId).colour3 = colour3;
+		let vehicle = getElementFromId(vehicleId);
+		if (vehicle != null) {
+			vehicle.colour3 = colour3;
+		}
 	});
 });
 
@@ -397,7 +418,10 @@ addNetworkHandler(`sb.v.colour3`, function (client, vehicleIds, colour3) {
 
 addNetworkHandler(`sb.v.colour4`, function (client, vehicleIds, colour4) {
 	vehicleIds.forEach(function (vehicleId) {
-		getElementFromId(vehicleId).colour4 = colour4;
+		let vehicle = getElementFromId(vehicleId);
+		if (vehicle != null) {
+			vehicle.colour4 = colour4;
+		}
 	});
 });
 
@@ -406,7 +430,10 @@ addNetworkHandler(`sb.v.colour4`, function (client, vehicleIds, colour4) {
 addNetworkHandler(`sb.v.colourrgb`, function (client, vehicleIds, red, green, blue, alpha) {
 	let colour = toColour(red, green, blue, alpha);
 	vehicleIds.forEach(function (vehicleId) {
-		getElementFromId(vehicleId).setRGBColours(colour, colour);
+		let vehicle = getElementFromId(vehicleId);
+		if (vehicle != null) {
+			vehicle.setRGBColours(colour, colour);
+		}
 	});
 });
 
@@ -1456,4 +1483,10 @@ addNetworkHandler(`sb.v.headlightScale`, function (client, vehicleIds, x, y, z) 
 		vehicle.setData(`v.headlightScale`, new Vec3(x, y, z), true);
 		triggerNetworkEvent(`v.data`, null, vehicle.id, `v.headlightScale`);
 	});
+});
+
+// ----------------------------------------------------------------------------
+
+addNetworkHandler(`sb.v.panel`, function (client, vehicleIds, panelId, panelState) {
+	triggerNetworkEvent(`sb.v.panel`, null, vehicleIds, panelId, panelState);
 });

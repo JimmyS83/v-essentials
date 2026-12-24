@@ -1,0 +1,53 @@
+v-scoreboard - configuration
+============================
+
+Shows the player list while a key is held down.
+There is no config.json. All settings are variables at the top of the scripts.
+Restart the resource after changing them.
+
+
+client.js
+---------
+
+titleFontFile           "pricedown.ttf"  Font file of the "PLAYERS" title. It must also be listed in meta.xml.
+                                         If it cannot be loaded, the text font is used instead.
+titleFontSize           22.0             Title font size.
+textFontName            "Roboto"         System font used for the player count and the list.
+textFontStyle           "Light"          Style of that font.
+textFontSize            18.0             Size of that font.
+listWidthRatio          5 / 9            List width as a fraction of the screen width.
+                                         Calculated once when the resource loads.
+rowHeight               20               Height of one player row in pixels.
+headerHeight            90               Minimum space above the first row in pixels. The title is drawn 85 px
+                                         above the first row, so do not set it below 85.
+bottomMargin            20               Free space kept below the list in pixels.
+underlineExtraWidth     50               How far the line under the column names extends past the list (px).
+pausedOffset            50               Distance of the "PAUSED" label from the right side of the list (px).
+scoreboardKey           SDLK_TAB         Key to hold in GTA games.
+scoreboardKeyMafia      SDLK_F5          Key to hold in Mafia games.
+updateGTAIVInfoInterval 2500             GTA IV only: how often the episode and gamemode are checked (ms).
+
+
+server.js
+---------
+
+pingUpdateInterval      3000             How often pings are checked (ms). A value is sent only if it changed.
+
+
+Data read from other resources
+------------------------------
+
+All optional. These are client data keys.
+
+v.colour   Colour of the player's row. White if not set.
+v.name     Name shown instead of the player's network name.
+v.kills    Number in the "Kills" column (from kill-death-counter). "-" if not set.
+v.deaths   Number in the "Deaths" column (from kill-death-counter). "-" if not set.
+v.afk      If true, "PAUSED" is shown next to the row.
+
+
+Behaviour with many players
+---------------------------
+
+If the list does not fit on the screen, the last row shows "+N more".
+The local player is always among the visible rows.

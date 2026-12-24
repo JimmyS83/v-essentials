@@ -17,27 +17,47 @@ const V_GAME_MAFIA_ONE_DE = 13;
 
 // ----------------------------------------------------------------------------
 
-// Configuration
+// Configuration (see docs/config.txt)
+const titleFontFile = "pricedown.ttf";
+const titleFontSize = 22.0;
+const textFontName = "Roboto";
+const textFontStyle = "Light";
+const textFontSize = 18.0;
+const listWidthRatio = 5 / 9; // List width as a fraction of the screen width
+const rowHeight = 20; // px
+const headerHeight = 90; // px reserved above the first row (title, player count, column names)
+const bottomMargin = 20; // px kept free below the list
+const underlineExtraWidth = 50; // px the header line extends past the list
+const pausedOffset = 50; // px between the list and the "PAUSED" label
+const scoreboardKey = SDLK_TAB; // GTA games
+const scoreboardKeyMafia = SDLK_F5; // Mafia games
+let updateGTAIVInfoInterval = 2500; // ms between checks for a changed episode or gamemode (GTA IV only). Only sent when it changed
+
+// ----------------------------------------------------------------------------
+
+// State
 let titleFont = null;
 let subTitleFont = null;
 let listFont = null;
 let updateGTAIVInfo = null;
-let updateGTAIVInfoInterval = 2500; // ms between checks for a changed episode or gamemode (GTA IV only). Only sent when it changed
 let lastGTAIVEpisode = null;
 let lastGTAIVGamemode = null;
-
-let listWidth = game.width / 3;
+let listWidth = Math.round(game.width * listWidthRatio); // Calculated once when the script loads
 
 // ----------------------------------------------------------------------------
 
 bindEventHandler("OnResourceReady", thisResource, function (event, resource) {
-	let fontStream = openFile("pricedown.ttf");
+	let fontStream = openFile(titleFontFile, false);
 	if (fontStream != null) {
-		titleFont = lucasFont.createFont(fontStream, 22.0);
+		titleFont = lucasFont.createFont(fontStream, titleFontSize);
 		fontStream.close();
 	}
-	subTitleFont = lucasFont.createDefaultFont(12.0, "Roboto", "Light");
-	listFont = lucasFont.createDefaultFont(12.0, "Roboto", "Light");
+	// Fall back to the default font so a missing title font does not hide the whole scoreboard
+	if (titleFont == null) {
+		titleFont = lucasFont.createDefaultFont(titleFontSize, textFontName, textFontStyle);
+	}
+	subTitleFont = lucasFont.createDefaultFont(textFontSize, textFontName, textFontStyle);
+	listFont = lucasFont.createDefaultFont(textFontSize, textFontName, textFontStyle);
 
 	// Only GTA IV shows the episode and gamemode on the scoreboard
 	if (game.game == V_GAME_GTA_IV) {
@@ -58,69 +78,103 @@ bindEventHandler("OnResourceReady", thisResource, function (event, resource) {
 // ----------------------------------------------------------------------------
 
 addEventHandler("OnDrawnHUD", function (event) {
-	if ((isKeyDown(SDLK_TAB) && game.game < V_GAME_MAFIA_ONE) || (isKeyDown(SDLK_F5) && game.game >= V_GAME_MAFIA_ONE)) {
-		if (listFont != null && titleFont != null) {
-			let playersText = `PLAYERS`;
-			let clients = getClients();
-			let scoreboardStart = (game.height / 2) - (Math.floor(clients.length / 2) * 20);
-			titleFont.render(playersText, [game.width / 2, scoreboardStart - 85], 0, 0.5, 0.0, titleFont.size, COLOUR_WHITE, false, false, false, true);
+	let key = (game.game < V_GAME_MAFIA_ONE) ? scoreboardKey : scoreboardKeyMafia;
+	if (!isKeyDown(key) || titleFont == null || subTitleFont == null || listFont == null) {
+		return;
+	}
 
-			let playerCountText = `${clients.length} connected`;
-			subTitleFont.render(playerCountText, [game.width / 2, scoreboardStart - 55], 0, 0.5, 0.0, subTitleFont.size, COLOUR_WHITE, false, false, false, true);
+	drawScoreboard();
+});
 
-			let text = "";
+// ----------------------------------------------------------------------------
 
-			let listColumns = ["ID", "Name", "Ping"];
-			if (typeof gta != "undefined") {
-				// Episode
-				text = "Unknown";
-				if (game.game == GAME_GTA_IV) {
-					listColumns = ["ID", "Name", "Ping", "Episode", "Gamemode"];
-				}
-			}
+function drawScoreboard() {
+	let clients = getClients();
+	let isIV = (game.game == V_GAME_GTA_IV);
+	let listColumns = isIV ? ["ID", "Name", "Ping", "Kills", "Deaths", "Episode", "Gamemode"] : ["ID", "Name", "Ping", "Kills", "Deaths"];
 
-			let columnWidth = Math.round(listWidth / listColumns.length);
-			let listLeft = Math.round(game.width / 2) - (listWidth / 2);
+	let listLeft = Math.round((game.width - listWidth) / 2);
+	let columnWidth = Math.round(listWidth / listColumns.length);
 
-			graphics.drawRectangle(null, [listLeft, scoreboardStart - 5], [listWidth + 50, 1], COLOUR_WHITE);
+	// Centre the list vertically, but never push the title above the top of the screen
+	let start = Math.max(headerHeight, Math.round(game.height / 2) - (Math.floor(clients.length / 2) * rowHeight));
+	let maxRows = Math.max(1, Math.floor((game.height - start - bottomMargin) / rowHeight));
 
-			for (let i in listColumns) {
-				let columnLeft = Math.round(listLeft + (columnWidth * i));
-				listFont.render(listColumns[i], [columnLeft, scoreboardStart - 30], columnWidth, 0.5, 1.0, listFont.size, COLOUR_WHITE, false, false, false, true);
-			}
+	// If not everybody fits, the last row shows the number of hidden players
+	let rows = clients;
+	let hiddenCount = 0;
+	if (clients.length > maxRows) {
+		rows = clients.slice(0, Math.max(1, maxRows - 1));
+		hiddenCount = clients.length - rows.length;
 
-			for (let i in clients) {
-				let colour = COLOUR_WHITE;
-				if (clients[i].getData("v.colour") != null) {
-					colour = clients[i].getData("v.colour");
-				}
-
-				let name = clients[i].name;
-				if (clients[i].getData("v.name") != null) {
-					name = clients[i].getData("v.name");
-				}
-
-				let listColumnData = [String(clients[i].index), name, String(clients[i].getData("v.ping"))];
-				if (typeof gta != "undefined") {
-					// Episode
-					text = "Unknown";
-					if (game.game == V_GAME_GTA_IV) {
-						listColumnData = [String(clients[i].index), name, String(clients[i].getData("v.ping")), ivEpisodes[clients[i].getData("v.ivinfo")[0]], ivGamemodes[clients[i].getData("v.ivinfo")[1]]];
-					}
-				}
-
-				for (let j in listColumnData) {
-					let columnLeft = Math.round(listLeft + (columnWidth * j));
-					listFont.render(listColumnData[j], [columnLeft, scoreboardStart + (i * 20)], columnWidth, 0.5, 1.0, listFont.size, colour, false, false, false, true);
-				}
-
-				if (clients[i].getData("v.afk") == true) {
-					listFont.render("PAUSED", [listLeft + listWidth + 50, scoreboardStart + (i * 20)], columnWidth, 0.5, 1.0, listFont.size, colour, false, false, false, true);
-				}
-			}
+		// The local player is always visible
+		if (!rows.some((client) => client.index == localClient.index)) {
+			rows[rows.length - 1] = localClient;
 		}
 	}
-});
+
+	titleFont.render("PLAYERS", [game.width / 2, start - 85], 0, 0.5, 0.0, titleFont.size, COLOUR_WHITE, false, false, false, true);
+	subTitleFont.render(`${clients.length} connected`, [game.width / 2, start - 55], 0, 0.5, 0.0, subTitleFont.size, COLOUR_WHITE, false, false, false, true);
+
+	graphics.drawRectangle(null, [listLeft, start - 5], [listWidth + underlineExtraWidth, 1], COLOUR_WHITE);
+
+	for (let i = 0; i < listColumns.length; i++) {
+		drawCell(listColumns[i], listLeft + (columnWidth * i), start - 30, columnWidth, COLOUR_WHITE);
+	}
+
+	for (let i = 0; i < rows.length; i++) {
+		drawPlayerRow(rows[i], listLeft, start + (i * rowHeight), listWidth, columnWidth, isIV);
+	}
+
+	if (hiddenCount > 0) {
+		drawCell(`+${hiddenCount} more`, listLeft + columnWidth, start + (rows.length * rowHeight), columnWidth, COLOUR_WHITE);
+	}
+}
+
+// ----------------------------------------------------------------------------
+
+function drawPlayerRow(client, listLeft, top, listWidth, columnWidth, isIV) {
+	let colour = client.getData("v.colour");
+	if (colour == null) {
+		colour = COLOUR_WHITE;
+	}
+
+	let name = client.getData("v.name");
+	if (name == null) {
+		name = client.name;
+	}
+
+	// Ping is not known until the first update from the server arrives
+	let ping = client.getData("v.ping");
+
+	// Provided by kill-death-counter, "-" if that resource is not running
+	let kills = client.getData("v.kills");
+	let deaths = client.getData("v.deaths");
+
+	let columns = [String(client.index), String(name), (ping == null) ? "-" : String(ping), (kills == null) ? "-" : String(kills), (deaths == null) ? "-" : String(deaths)];
+
+	if (isIV) {
+		// Not set until the player's client has reported it
+		let info = client.getData("v.ivinfo");
+		columns.push((info != null && ivEpisodes[info[0]]) || "Unknown");
+		columns.push((info != null && ivGamemodes[info[1]]) || "Unknown");
+	}
+
+	for (let i = 0; i < columns.length; i++) {
+		drawCell(columns[i], listLeft + (columnWidth * i), top, columnWidth, colour);
+	}
+
+	if (client.getData("v.afk") == true) {
+		drawCell("PAUSED", listLeft + listWidth + pausedOffset, top, columnWidth, colour);
+	}
+}
+
+// ----------------------------------------------------------------------------
+
+function drawCell(text, left, top, width, colour) {
+	// Flags: wordWrap, colourCodes, ignoreColourCodes, shadow
+	listFont.render(text, [left, top], width, 0.5, 1.0, listFont.size, colour, false, false, false, true);
+}
 
 // ----------------------------------------------------------------------------
 

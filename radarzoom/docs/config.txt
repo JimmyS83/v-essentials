@@ -1,0 +1,144 @@
+RADAR SETTINGS – description of values in config.json
+============================================================
+
+General
+- config.json is regular JSON: texts in double quotes, no trailing comma after the last item.
+- "Default" below is the fallback in client.js, used when a key is missing. The shipped config.json may use other values
+  (listed as "shipped").
+- Keys starting with "_" are ignored (can be used as comments).
+- Missing keys are filled in with default values from the script, so you only need to keep what you change.
+- Config is loaded after resource files are downloaded. After editing, restart the resource.
+- The resource must run on the server (contains server.js) and both scripts must be in meta.xml.
+- Coordinates are game coordinates: X to the right (east), Y up (north).
+
+keys – keys
+-----------
+Enter the key name without the SDLK_ prefix, exactly as in the SDL constant (letters lowercase): "m", "r", "F5",
+"EQUALS", "MINUS". An unknown name is replaced by the default and reported in the log.
+toggle  (default: "m")  shipped: "m"
+    Turns the radar on / off.
+zoomIn  (default: "EQUALS")  shipped: "PERIOD"
+    Zoom in (smaller radar range).
+zoomOut  (default: "MINUS")  shipped: "COMMA"
+    Zoom out (larger radar range).
+rotate  (default: "r")  shipped: "n"
+    Toggles radar rotation according to the direction the character is facing (off = north up).
+logPosition  (default: "k")  shipped: "k"
+    Prints the player position to chat and log (map calibration helper: worldXMin and co.).
+
+radar – appearance and range
+----------------------------
+width  (default: 300)
+    Radar width in pixels.
+height  (default: 300)
+    Radar height in pixels. Keep width and height the same (rotation mode uses the width for the circle).
+marginX  (default: 24)
+    Offset from the right screen edge in pixels.
+marginY  (default: 24)
+    Offset from the bottom screen edge in pixels.
+gridStep  (default: 250.0)
+    Distance between grid lines in world units (grid only in north-up mode). Must be > 0, otherwise 250 is used. At large zoom-out the grid thins itself
+    (at most about 6 lines per axis).
+zoomLevels  (default: [120.0, 250.0, 500.0, 900.0])  shipped: [120, 250, 500, 900, 1200, 1600, 2000, 2500]
+    Radar ranges in world units, from nearest to farthest (smaller number = more zoomed in).
+    Values <= 0 or non-numbers are dropped; if nothing remains, the default list is used.
+defaultZoomIndex  (default: 1)
+    Which range is used after start (0 = first in the list).
+visibleByDefault  (default: false)  shipped: false
+    true = the radar is on right after the resource starts for the player. The toggle key still turns it off / on.
+rotateByDefault  (default: false)  shipped: false
+    true = the radar starts in rotation mode (false = north up). The rotate key still switches it.
+    Both accept only true / false (without quotes).
+cameraYawSign  (default: 1)
+    1 or -1. If the dots rotate in the opposite direction when the character turns, flip this.
+
+blips – size and shape of dots
+-------------------------------
+scale  (default: 1.0)  shipped: 2.0
+    Common multiplier for the size of all dots (players, own position, arrows). 1.5 = half again as big.
+self  (default: 6)
+    Base size of the own position dot in pixels. The dot colour is your player colour (v.colour, as in v-scoreboard), green without it.
+player  (default: 6)
+    Base size of other players dots in pixels.
+edgeMarker  (default: 12)  shipped: 12
+    Size of the arrow (or square) marking players out of range, stuck to the radar edge.
+edgeShape  (default: "arrow")
+    "arrow" = arrow (triangle) pointing from the radar center to the target, "square" = just a smaller square.
+borderWidth  (default: 1.5)
+    Width of the black border around square dots in pixels (multiplied by scale). Not in the shipped config.json.
+arrowFile  (default: "radar_arrow.png")
+    Arrow image (white triangle pointing up, will be tinted with the dot colour). Must be in meta.xml.
+
+players – other players (data from server)
+-----------------------------------------
+updateMs  (default: 1000)
+    How often (in milliseconds) the server sends player positions to clients. Read by the server at resource start (minimum 100).
+    Smaller number = more precise positions, but more traffic. With players.smoothing, 1000 is enough.
+smoothing  (default: true)
+    Between two packets the player dot moves smoothly according to their speed, so at a 1000 ms interval it doesnt jump.
+    On a sudden direction change the position is corrected only with the next packet.
+
+show – what is displayed
+------------------------
+playerNames  (default: true)  shipped: false
+    Write other players names in their colour (only when inside the radar, not written at the edge). false = no player names (faster).
+maxPlayerLabels  (default: 6)
+    At most this many player names are written at once: always the ones nearest to you. The rest stay only as dots (or arrows).
+    Writing text is the most demanding part of drawing, so a smaller number = less load.
+gridWhenNorth  (default: true)  shipped: false
+    Draw the grid in north-up mode.
+
+label – label font
+------------------
+fontFamily  (default: "Roboto")
+    Label font name (same as in v-nametags).
+fontStyle  (default: "Light")
+    Font style (e.g. "Light", "Regular").
+fontSize  (default: 12.0)  shipped: 14.0
+    Label font size.
+shadow  (default: true)
+    Shadow under the text (better readability). false = faster text drawing, the text isnt written twice.
+
+map – background map
+--------------------
+enabled  (default: true)
+    Enable the background map (false = no map, images arent loaded either).
+imageFile  (default: "radar_map.png")
+    Map image (PNG, north up). Must be in meta.xml as <file type="client" ... />.
+alpha  (default: 200)  shipped: 255
+    Map transparency 0 to 255 (255 = fully opaque).
+worldXMin / worldXMax / worldYMin / worldYMax  shipped: -2231.1 / 1568.9 / -2032.9 / 1693.1
+    Default: -2000 / 2000 / -2000 / 2000.
+    Calibration: game coordinates corresponding to the left / right / bottom / top edge of the image.
+Rotation mode (key "rotate"): the map rotates with the character, edge markers stick to a circle and no background,
+border or grid is drawn. There is no mask: the map is a rotating square, so its corners reach outside the radar area.
+If map.enabled is false, only the dots are drawn and they stick to the square edge.
+
+Note: positions of other players are sent by the server (server.js in this resource), so the radar also shows players who are far away.
+They are sent only to those who have the radar on. Players are distinguished on the radar by name, so players with the same name don't see each other.
+
+
+SETTINGS HARDCODED IN THE SCRIPTS (change in code)
+============================================================
+
+client.js
+- initColours(): frame (255,255,255,180), background without map (15,15,20,215), background under map (15,15,20,90),
+  other player without colour (255,60,60), own dot without colour (80,255,80), dot border (black), label (white),
+  grid (255,255,255,28). Order is red, green, blue, alpha.
+- MIN_SAMPLE_MS = 50: shorter gaps between packets are not used for speed / interval estimates.
+- Packet interval estimate is limited to 100 to 5000 ms; dots are extrapolated at most 1.5 intervals ahead.
+- Jump threshold 300 world units: a bigger move between two packets is treated as teleport (no smoothing).
+- Grid: at most about 6 lines per axis, line thickness 1 px.
+- Frame thickness 2 px.
+- Label offset from the dot: 11 px (below in the upper half, above in the lower half); margin from radar edge 2 px.
+- Label size cache: cleared after 300 names.
+- Square used instead of the arrow: 0.7 x edgeMarker.
+
+server.js
+- DEFAULT_UPDATE_MS = 1000: used when players.updateMs is missing or invalid.
+- MIN_UPDATE_MS = 100: lower limit of players.updateMs.
+
+tools/imgToGameCoord.py (helper, not loaded by the resource)
+- worldXMin, worldXMax, worldYMin, worldYMax: must match config.json -> map.
+- sirka, vyska (2729 x 2729): size of the map image in pixels.
+- Mode: --to-game (pixels to game coordinates) or --to-px (game coordinates to pixels).

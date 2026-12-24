@@ -1,0 +1,167 @@
+{
+	"fadeCameraTime": 0.5,
+	"spawns": {
+		"gta:vc": [
+			{
+				"x": -379.16,
+				"y": -535.27,
+				"z": 17.28,
+				"heading": 0,
+				"name": "Vercetti Estate"
+			},
+			{
+				"x": 214.05,
+				"y": -1279.64,
+				"z": 11.07,
+				"heading": 90,
+				"name": "Ocean View Hotel"
+			},
+			{
+				"x": 492.41,
+				"y": -82.15,
+				"z": 11.2,
+				"heading": 270,
+				"name": "Malibu Club"
+			},
+			{
+				"x": 108.52,
+				"y": -1468.30,
+				"z": 10.42,
+				"heading": 0,
+				"name": "Pole Position Club"
+			},
+			{
+				"x": 101.85,
+				"y": -987.40,
+				"z": 11.73,
+				"heading": 90,
+				"name": "Washington Beach (Police Station)"
+			},
+			{
+				"x": 385.12,
+				"y": 782.45,
+				"z": 16.3,
+				"heading": 180,
+				"name": "North Point Mall"
+			},
+			{
+				"x": 20.45,
+				"y": 962.80,
+				"z": 11.90,
+				"heading": 90,
+				"name": "InterGlobal Films (Prawn Island)"
+			},
+			{
+				"x": -1018.42,
+				"y": -868.15,
+				"z": 13.08,
+				"heading": 0,
+				"name": "Sunshine Autos"
+			},
+			{
+				"x": -1061.20,
+				"y": -278.50,
+				"z": 11.45,
+				"heading": 270,
+				"name": "Print Works"
+			},
+			{
+				"x": -1003.15,
+				"y": 195.80,
+				"z": 11.25,
+				"heading": 90,
+				"name": "Kaufman Cabs"
+			},
+			{
+				"x": -872.60,
+				"y": -572.40,
+				"z": 11.10,
+				"heading": 0,
+				"name": "Cherry Popper Ice Cream Factory"
+			},
+			{
+				"x": -632.80,
+				"y": -1482.10,
+				"z": 13.80,
+				"heading": 180,
+				"name": "Viceport Boatyard"
+			},
+			{
+				"x": -828.50,
+				"y": 1303.20,
+				"z": 11.50,
+				"heading": 90,
+				"name": "Hyman Condo (Downtown)"
+			},
+			{
+				"x": -878.40,
+				"y": 1052.10,
+				"z": 13.45,
+				"heading": 270,
+				"name": "V-Rock / Love Fist"
+			},
+			{
+				"x": -1104.25,
+				"y": 1335.60,
+				"z": 20.15,
+				"heading": 180,
+				"name": "Hyman Memorial Stadium"
+			},
+			{
+				"x": -1435.80,
+				"y": -812.40,
+				"z": 14.85,
+				"heading": 270,
+				"name": "Escobar International Airport"
+			},
+			{
+				"x": -1712.50,
+				"y": -224.60,
+				"z": 14.85,
+				"heading": 0,
+				"name": "Fort Baxter Air Base"
+			},
+			{
+				"x": -1108.30,
+				"y": 342.15,
+				"z": 11.20,
+				"heading": 90,
+				"name": "Phil's Place"
+			},
+			{
+				"x": 118.40,
+				"y": 248.60,
+				"z": 21.80,
+				"heading": 0,
+				"name": "Leaf Links Golf Club"
+			},
+			{
+				"x": -62.15,
+				"y": -1582.40,
+				"z": 14.80,
+				"heading": 180,
+				"name": "Lighthouse (Ocean Beach)"
+			}
+		]
+	},
+	"skins": {
+		"gta:vc": [
+			-1
+		]
+	},
+	"blockedSkins": {
+		"gta:vc": []
+	},
+	"spawnWeapons": {
+		"gta:vc": [
+			[
+				17,
+				100
+			],
+			[
+				23,
+				300
+			]
+		]
+	}
+}

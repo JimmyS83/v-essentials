@@ -1,0 +1,5 @@
+<meta>
+	<info title="itemspawn" author="JimmyS" version="1.0" description="Random weapon/item spawns for Vice City deathmatch" />
+	<script src="server.js" type="server" language="javascript" />
+	<script src="client.js" type="client" language="javascript" />
+</meta>

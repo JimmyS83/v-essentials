@@ -1,0 +1,65 @@
+v-fixes - settings
+==================
+
+The module has no config.json. All settings are variables at the top of client.js or server.js (unless noted).
+Edit the file and restart the resource. Times are in milliseconds.
+
+
+Used in GTA Vice City (all in client.js)
+----------------------------------------
+
+  sphereCheckInterval        100    How often entering/leaving spheres (markers) is checked. Lower reacts
+                                    faster but costs more CPU.
+  waitUntilInterval          50     How often the module checks whether the local player exists after a spawn.
+  vehicleWheelCount          4      (8 for games newer than SA) Wheels changed by v.wheelStatus with ID -1.
+  vehicleDoorCount           6      Doors changed by v.doorStatus with ID -1.
+  maxVehicleSeats            9      Seats searched to find the ped's seat, driver included.
+  vehicleDriveToSpeed        20.0   Speed used for v.driveTo.
+  vehicleScaleEnabled        true   Enables vehicle scaling (v.scale, a Vec3).
+  scaledVehicleScanInterval  500    How often the list of scaled vehicles is refreshed (Vice City only).
+                                    Declared above the OnProcess handler, lower in the file.
+
+
+Mafia 1 only (no effect in Vice City)
+-------------------------------------
+
+Carried objects (v.carry), client.js
+  carryCheckEnabled          true   Puts a carried object back if the game drops it.
+  carryCheckInterval         500    How often this is checked.
+
+Cruise control (v.speedLimit), client.js
+  vehicleCruiseControlEnabled            true    Enables cruise control.
+  vehicleCruiseControlMaxAcceleration    4.0     Largest speed change per second.
+  vehicleCruiseControlCancelSpeedScale   0.75    Turns off below this multiple of the target speed.
+  vehicleCruiseControlMaxFrameTime       100     Longer frames are counted as this long.
+  vehicleCruiseControlNeedsDriver        true    Holds the speed only with a driver.
+  vehicleSpeedLimitOff                   1000.0  This value or higher means no limit.
+                                                 Also in server.js. Keep both the same.
+  vehicleCruiseControlNudgeEngine        false   Also changes engine RPM and gear. The settings from here
+                                                 to UseEngineRPMs and the keys apply only when true.
+  vehicleCruiseControlSpeedTolerance     0.02    Ignored speed difference, as a fraction of the target.
+  vehicleCruiseControlRPMGain            0.5     How strongly the speed difference changes RPM.
+  vehicleCruiseControlMinRPMScale        0.6     Lowest RPM, multiple of the starting RPM.
+  vehicleCruiseControlMaxRPMScale        1.4     Highest RPM, multiple of the starting RPM.
+  vehicleCruiseControlShiftUpRPMScale    1.3     Shift up point, multiple of the starting RPM.
+  vehicleCruiseControlShiftDownRPMScale  0.7     Shift down point, multiple of the starting RPM.
+  vehicleCruiseControlShiftDelay         1000    Shortest time between gear changes.
+  vehicleCruiseControlUseEngineRPMs      true    Uses the vehicle type's RPMs from element data instead of
+                                                 the multiples above, when all four are set and valid.
+
+Element data keys for those RPMs
+  vehicleCruiseControlIdleRPMKey          "v.idleRPM"
+  vehicleCruiseControlPowerBandMinRPMKey  "v.powerBandMinRPM"
+  vehicleCruiseControlPowerBandMaxRPMKey  "v.powerBandMaxRPM"
+  vehicleCruiseControlRedLineMaxRPMKey    "v.redLineMaxRPM"
+
+High beams (v.highBeams), client.js
+  vehicleHighBeamsEnabled         true                 Enables high beams.
+  vehicleHighBeamsKey             "v.highBeams"        Element data key.
+  vehicleHighBeamsScaleTolerance  0.01                 Difference at which the scale is set again.
+  vehicleHighBeamsScale           Vec3(1.5, 1.5, 2.0)  Headlight scale multiplier.
+
+Vehicle damage reporting
+  vehicleDamageCheckInterval      2000    How often the syncer checks for new damage (client.js).
+  maxVehicleDamageLength          87384   Largest damage data in base64 characters (client.js and
+                                          server.js). Keep both the same.

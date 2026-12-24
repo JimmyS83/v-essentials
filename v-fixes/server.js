@@ -15,7 +15,7 @@ addEvent("OnPedExitingVehicleEx", 3); // Called when ped starts exiting vehicle
 addEvent("OnPedBusted", 1); // Called when police bust a player (immediately when invoked, will be too soon for when released from jail)
 addEvent("OnPedEnterSniperMode", 1); // Called when ped starts aiming in sniper scope
 addEvent("OnPedExitSniperMode", 1); // Called when ped stops aiming sniper scope, back to normal view
-addEvent("OnPedChangeWeapon", 3); // Called on switch weapon
+addEvent("OnPedChangeWeaponEx", 3); // Called on switch weapon
 addEvent("OnPedChangeAmmo", 3); // Called when ammo changes for any reason (shooting, reloading, etc)
 addEvent("OnPedDeathEx", 1); // Called when ped dies. Some games don't have onPedWasted yet. This one doesn't have killer or anything but it's better than nothing
 addEvent("OnPlayerDeathEx", 1); // Called when a player dies. Some games don't have onPedWasted yet. This one doesn't have killer or anything but it's better than nothing
@@ -24,7 +24,9 @@ addEvent("OnVehicleLightsChanged", 2); // Called when vehicle lights are toggled
 addEvent("OnVehicleSirenChanged", 2); // Called when vehicle siren is toggled
 addEvent("OnVehicleLockChanged", 2); // Called when vehicle locked status is toggled
 addEvent("OnVehicleTaxiLightChanged", 2); // Called when vehicle taxi light is toggled
-addEvent("OnVehicleHealthChanged", 2); // Called when vehicle health changes
+addEvent("OnVehicleHealthChanged", 3); // Called when vehicle health changes
+addEvent("OnVehicleHazardLightsChanged", 2);
+addEvent("OnVehicleInteriorLightChanged", 2);
 addEvent("OnVehicleRoofChanged", 2); // Called when a vehicle's roof is put up or down (Mafia 1)
 addEvent("OnVehicleDamageChanged", 2); // Called when a vehicle's damage changes, with the new damage as base64 (Mafia 1)
 addEvent("OnPlayerMapLoaded", 2); // Called when a map is loaded, used for Mafia 1
@@ -58,10 +60,16 @@ addNetworkHandler("OnVehicleCruiseControlCancelled", function (client, vehicleId
 // ===========================================================================
 
 addNetworkHandler("OnPedBusted", function (client, pedId) {
-	triggerEvent("OnPedBusted", getElementFromId(pedId), getElementFromId(pedId));
+	let ped = getElementFromId(pedId);
+	if (ped != null && ped.syncer == client) {
+		triggerEvent("OnPedBusted", ped, ped);
+	}
 });
 
 // ===========================================================================
+
+// Ped ID -> "in" or "out". The client can report one enter/exit twice (built-in event and its own check)
+let pedVehicleState = {};
 
 addNetworkHandler("OnPedEnteredVehicleEx", function (client, pedId, vehicleId, seat) {
 	let ped = getElementFromId(pedId);
@@ -78,7 +86,13 @@ addNetworkHandler("OnPedEnteredVehicleEx", function (client, pedId, vehicleId, s
 		return;
 	}
 
+	if (pedVehicleState[ped.id] == "in" && ped.getData("v.vehicle") == vehicle.id) {
+		return;
+	}
+	pedVehicleState[ped.id] = "in";
+
 	ped.setData("v.seat", seat);
+	ped.setData("v.vehicle", vehicle.id);
 	// MafiaC drops a carried object when the ped gets in a car
 	if (ped.getData("v.carry") != null) {
 		ped.removeData("v.carry");
@@ -91,7 +105,7 @@ addNetworkHandler("OnPedEnteredVehicleEx", function (client, pedId, vehicleId, s
 
 // ===========================================================================
 
-addNetworkHandler("OnPedExitedVehicleEx", function (client, pedId) {
+addNetworkHandler("OnPedExitedVehicleEx", function (client, pedId, vehicleId, seat) {
 	let ped = getElementFromId(pedId);
 	if (ped == null) {
 		return;
@@ -101,8 +115,21 @@ addNetworkHandler("OnPedExitedVehicleEx", function (client, pedId) {
 		return;
 	}
 
+	if (pedVehicleState[ped.id] == "out") {
+		return;
+	}
+	pedVehicleState[ped.id] = "out";
+
+	// The built-in event sends only the ped, so use what was stored on enter
+	if (typeof vehicleId == "undefined") {
+		vehicleId = ped.getData("v.vehicle");
+		seat = ped.getData("v.seat");
+	}
+	let vehicle = (vehicleId != null) ? getElementFromId(vehicleId) : null;
+
 	ped.removeData("v.seat");
-	triggerEvent("OnPedExitedVehicleEx", ped, ped);
+	ped.removeData("v.vehicle");
+	triggerEvent("OnPedExitedVehicleEx", ped, ped, vehicle, (seat != null) ? seat : -1);
 
 	console.log(`[${thisResource.name}] Ped ${ped.id} exited vehicle`);
 });
@@ -256,7 +283,7 @@ addNetworkHandler("OnPedChangeWeapon", function (client, pedId, newWeapon, oldWe
 		return;
 	}
 
-	triggerEvent("OnPedChangeWeapon", ped, ped, newWeapon, oldWeapon);
+	triggerEvent("OnPedChangeWeaponEx", ped, ped, newWeapon, oldWeapon);
 });
 
 // ===========================================================================

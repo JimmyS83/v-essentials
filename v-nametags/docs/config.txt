@@ -1,0 +1,45 @@
+v-nametags - configuration
+==========================
+
+This module has no config.json. All settings are constants in the code.
+Restart the resource after any change.
+
+client.js - "Configuration" block
+---------------------------------
+nametagDistance     50.0             Maximum distance (world units) at which a name tag is drawn.
+                                     Health/armour bars fade out as the distance approaches it.
+nametagWidth        70               Width of the health and armour bars in pixels.
+nametagFontFile     "pricedown.ttf"  Font file. A different file must also be listed in meta.xml.
+                                     If it cannot be loaded, Roboto Light is used.
+nametagFontSize     15.0             Font size of the player name.
+afkFontSize         18.0             Font size of the AFK label.
+afkText             "PAUSED"         Text shown above an AFK player.
+armourSendInterval  500              How often (ms) the client checks its own armour.
+                                     It is sent to the server only when the server value differs.
+
+client.js - values written directly in the code
+-----------------------------------------------
+Function drawNametag():
+  alpha *= 0.75            Maximum opacity of the bars (0.0 - 1.0).
+  Bar size                 Background 8 px high, fill 4 px high with a 2 px border.
+  Vertical spacing         10 px for the armour bar, 20 px for the name, 20 px for the AFK label.
+  Health bar colour        Red to green, depending on health.
+  Armour bar colour        White.
+  AFK label colour         Red, fully opaque.
+  Name and AFK label       Drawn with a shadow and do not fade with distance.
+
+Function updateNametags():
+  elementPos.z += 0.9      Height of the tag above the ped (Mafia: elementPos.y += 0.4).
+  screenPos.y -= 5 / 20    Extra screen offset (20 px for GTA III skin 109).
+  Full bar                 Health 100 and armour 100. Higher values are shown as a full bar.
+
+server.js
+---------
+Armour accepted from a client is limited to 0 - 200.
+The resource stops itself on GTA IV.
+
+Element data used by the module
+-------------------------------
+v.colour   Name colour (integer made by toColour). White if not set. Set by another resource.
+v.afk      A value greater than 0 shows the AFK label. Set by another resource.
+v.armour   Armour of the player. Set by server.js of this module.

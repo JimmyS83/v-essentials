@@ -4,53 +4,85 @@
 
 // Games
 const V_GAME_GTA_III = 1;
-const V_GAME_GTA_VC = 2;
-const V_GAME_GTA_SA = 3;
-const V_GAME_GTA_UG = 4;
-const V_GAME_GTA_IV = 5;
-const V_GAME_GTA_IV_EFLC = 6;
-const V_GAME_GTA_V = 50;
 const V_GAME_MAFIA_ONE = 10;
-const V_GAME_MAFIA_TWO = 11;
-const V_GAME_MAFIA_THREE = 12;
-const V_GAME_MAFIA_ONE_DE = 13;
 
 // ----------------------------------------------------------------------------
 
-// Configuration
+// Configuration (see docs/config.txt)
+const nametagDistance = 50.0;
+const nametagWidth = 70;
+const nametagFontFile = "pricedown.ttf";
+const nametagFontSize = 15.0;
+const afkFontSize = 18.0;
+const afkText = "PAUSED";
+const armourSendInterval = 500; // ms
+
+// ----------------------------------------------------------------------------
+
 let nametagFont = null;
 let afkStatusFont = null;
-let pingFont = null;
-let nametagDistance = 50.0;
-let nametagWidth = 70;
-let nametagColour = [
-	[0, 0, 0],                    		// (Invalid game)
-	[51, 153, 255],            			// GTA III
-	[255, 182, 255],            		// GTA Vice City
-	[255, 255, 255],            		// GTA San Andreas
-	[255, 255, 255],            		// GTA Underground
-	[255, 255, 255],           			// GTA IV
-	[255, 255, 255],            		// GTA IV (EFLC)
-];
+let afkTextSize = null; // Cached size of the AFK text
+
+// ----------------------------------------------------------------------------
+
+// Every font gets its own stream, so the second font never reads from an
+// already consumed stream. Falls back to Roboto if the custom font fails.
+function loadFont(size) {
+	let font = null;
+	let fontFile = null;
+
+	try {
+		fontFile = openFile(nametagFontFile, false);
+		if (fontFile != null) {
+			font = lucasFont.createFont(fontFile, size);
+		}
+	} catch (e) {
+		console.error(`[${thisResource.name}] Could not create font from ${nametagFontFile}: ${e}`);
+	} finally {
+		if (fontFile != null) {
+			fontFile.close();
+		}
+	}
+
+	if (font == null) {
+		console.warn(`[${thisResource.name}] Using fallback font (size ${size})`);
+		try {
+			font = lucasFont.createDefaultFont(size, "Roboto", "Light");
+		} catch (e) {
+			console.error(`[${thisResource.name}] Could not create fallback font: ${e}`);
+		}
+	}
+
+	return font;
+}
+
+// ----------------------------------------------------------------------------
+
+// Remote armour is shared through the server. The value is sent until the server
+// confirms it through element data. No element is passed as an argument, because
+// the server may fail to resolve it (e.g. before the player is fully spawned).
+function sendArmour() {
+	if (localPlayer == null || game.game == V_GAME_MAFIA_ONE) {
+		return;
+	}
+
+	let armour = Math.round(localPlayer.armour);
+	if (localPlayer.getData("v.armour") !== armour) {
+		triggerNetworkEvent("v.nametags.armour", armour);
+	}
+}
 
 // ----------------------------------------------------------------------------
 
 addEventHandler("OnResourceReady", function (event, resource) {
-	if (resource == thisResource) {
-		//let fontFile = openFile("pricedown.ttf", false);
-		nametagFont = lucasFont.createDefaultFont(12.0, "Roboto", "Light");
-		afkStatusFont = lucasFont.createDefaultFont(18.0, "Roboto", "Light");
-		//nametagFont = lucasFont.createFont(fontFile, 16.0);
-		//pingFont = lucasFont.createFont(fontFile, 32.0);
-		//fontFile.close();
+	if (resource != thisResource) {
+		return;
 	}
+
+	nametagFont = loadFont(nametagFontSize);
+	afkStatusFont = loadFont(afkFontSize);
+	setInterval(sendArmour, armourSendInterval);
 });
-
-// ----------------------------------------------------------------------------
-
-function createColour(alpha, red, green, blue) {
-	return alpha << 24 | red << 16 | green << 8 | blue;
-}
 
 // ----------------------------------------------------------------------------
 
@@ -63,11 +95,7 @@ function getDistance(pos1, pos2) {
 
 // ----------------------------------------------------------------------------
 
-function drawNametag(screenPos, health, armour, text, ping, alpha, distance, colour, afk, skin) {
-	if (nametagFont == null) {
-		return false;
-	}
-
+function drawNametag(screenPos, health, armour, text, alpha, colour, afk) {
 	alpha *= 0.75;
 	let width = nametagWidth;
 	health = Math.max(0.0, Math.min(1.0, health));
@@ -101,101 +129,70 @@ function drawNametag(screenPos, health, armour, text, ping, alpha, distance, col
 	screenPos.y -= 20;
 
 	// Nametag
-	if (nametagFont != null) {
-		let size = nametagFont.measure(text, game.width, 0.0, 0.0, nametagFont.size, false, false);
-		nametagFont.render(text, [screenPos.x - size[0] / 2, screenPos.y - size[1] / 2], game.width, 0.0, 0.0, nametagFont.size, colour, false, false, false, true);
-	}
+	let size = nametagFont.measure(text, game.width, 0.0, 0.0, nametagFont.size, false, false);
+	nametagFont.render(text, [screenPos.x - size[0] / 2, screenPos.y - size[1] / 2], game.width, 0.0, 0.0, nametagFont.size, colour, false, false, false, true);
 
-	// Go up another 10 pixels for the next part
+	// Go up another 20 pixels for the next part
 	screenPos.y -= 20;
 
 	// AFK Status
-	if (afkStatusFont != null) {
-		if (afk) {
-			let size = afkStatusFont.measure("PAUSED", game.width, 0.0, 0.0, afkStatusFont.size, false, false);
-			afkStatusFont.render("PAUSED", [screenPos.x - size[0] / 2, screenPos.y - size[1] / 2], game.width, 0.0, 0.0, afkStatusFont.size, toColour(255, 0, 0, 255), false, false, false, true);
+	if (afk && afkStatusFont != null) {
+		if (afkTextSize == null) {
+			afkTextSize = afkStatusFont.measure(afkText, game.width, 0.0, 0.0, afkStatusFont.size, false, false);
 		}
+		afkStatusFont.render(afkText, [screenPos.x - afkTextSize[0] / 2, screenPos.y - afkTextSize[1] / 2], game.width, 0.0, 0.0, afkStatusFont.size, toColour(255, 0, 0, 255), false, false, false, true);
 	}
 }
 
 // ----------------------------------------------------------------------------
 
 function updateNametags(element, playerPos) {
-	if (localPlayer != null) {
-		let elementPos = (game.game == V_GAME_MAFIA_ONE && typeof element.neckPosition != "undefined") ? element.neckPosition : element.position;
-		//let client = getClientFromPlayer(element);
+	// Players in another dimension are not visible, so neither is their tag
+	if (element.dimension != localPlayer.dimension) {
+		return;
+	}
 
-		if(game.game != V_GAME_MAFIA_ONE) {
-			elementPos.z += 0.9;
-		} else {
-			elementPos.y += 0.4;
-		}
+	let elementPos = (game.game == V_GAME_MAFIA_ONE && typeof element.neckPosition != "undefined") ? element.neckPosition : element.position;
 
-		// Too far away to have a nametag, so skip the rest
-		let distance = getDistance(playerPos, elementPos);
-		if (distance >= nametagDistance) {
+	if (game.game != V_GAME_MAFIA_ONE) {
+		elementPos.z += 0.9;
+	} else {
+		elementPos.y += 0.4;
+	}
+
+	// Too far away to have a nametag, so skip the rest
+	let distance = getDistance(playerPos, elementPos);
+	if (distance >= nametagDistance) {
+		return;
+	}
+
+	let screenPos = getScreenFromWorldPosition(elementPos);
+
+	// Mafia 1 gives 0, 0 for anything behind the camera
+	if (game.game == V_GAME_MAFIA_ONE) {
+		if (screenPos.x == 0 && screenPos.y == 0) {
 			return;
 		}
-
-		let screenPos = getScreenFromWorldPosition(elementPos);
-
-		// Mafia 1 gives 0, 0 for anything behind the camera
-		if (game.game == V_GAME_MAFIA_ONE && screenPos.x == 0 && screenPos.y == 0) {
-			return;
-		}
-
-		if (screenPos.z >= 0.0 || game.game == V_GAME_MAFIA_ONE) {
-			let health = element.health / 100.0;
-			if (health > 1.0) {
-				health = 1.0;
-			}
-
-			let armour = 0;
-			if(game.game != V_GAME_MAFIA_ONE) {
-				armour = element.armour / 100.0;
-				if (armour > 1.0) {
-					armour = 1.0;
-				}
-			}
-
-			if (game.game == V_GAME_GTA_III && element.skin == 109) {
-				// Mickey Hamfists is ridiculously tall. Raise the nametag for him a bit
-				screenPos.y -= 20;
-			} else {
-				screenPos.y -= 5;
-			}
-
-			if (element.type == ELEMENT_PLAYER) {
-				let afk = false;
-				if (element.getData("v.afk") > 0) {
-					afk = true;
-				}
-
-				let colour = element.getData("v.colour") || COLOUR_WHITE;
-				drawNametag(screenPos, health, armour, element.name, 0, 1.0 - distance / nametagDistance, distance, colour, afk);
-			}
-		}
+	} else if (screenPos.z < 0.0) {
+		return;
 	}
+
+	let health = element.health / 100.0;
+
+	let armour = 0;
+	if (game.game != V_GAME_MAFIA_ONE) {
+		let syncedArmour = element.getData("v.armour");
+		armour = (typeof syncedArmour == "number" ? syncedArmour : element.armour) / 100.0;
+	}
+
+	// Mickey Hamfists (GTA III) is ridiculously tall, so raise his nametag a bit
+	screenPos.y -= (game.game == V_GAME_GTA_III && element.skin == 109) ? 20 : 5;
+
+	let afk = element.getData("v.afk") > 0;
+	let colour = element.getData("v.colour") || COLOUR_WHITE;
+
+	drawNametag(screenPos, health, armour, element.name, 1.0 - distance / nametagDistance, colour, afk);
 }
-
-// ----------------------------------------------------------------------------
-
-function getClientFromPlayer(player) {
-	let clients = getClients();
-	for (let i in clients) {
-		if (clients[i].player == player) {
-			return clients[i];
-		}
-	}
-}
-
-// ----------------------------------------------------------------------------
-
-addNetworkHandler("armour", function (client, ped, armour) {
-	if (ped != null) {
-		ped.armour = armour;
-	}
-});
 
 // ----------------------------------------------------------------------------
 

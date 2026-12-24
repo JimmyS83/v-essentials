@@ -1,0 +1,52 @@
+v-playerblips - configuration
+=============================
+
+The module has no config.json. All settings are constants at the top of
+server.js. Restart the resource after changing them.
+
+server.js
+---------
+blipIcon               (default: 0)
+    Radar icon ID. 0 is the plain square. Other IDs are game specific sprites;
+    sprites ignore the blip colour.
+
+blipSize               (default: 2)
+    Size of the radar square.
+
+blipDefaultColour      (default: COLOUR_WHITE = 0xFFFFFFFF)
+    Colour used when neither the ped nor the client has "v.colour" data.
+    In GTA III / VC the game treats values 0-6 as a fixed palette and
+    values 7 and higher as RGBA (0xRRGGBBAA, alpha is ignored).
+
+blipStreamInDistance   (default: 999998)
+blipStreamOutDistance  (default: 999999)
+    Streaming distance of player peds and their blips. The high values make
+    players visible on the radar anywhere on the map. The out value must be
+    greater than the in value. Lower values reduce network traffic, but far
+    away players disappear from the radar.
+
+Data read from other resources
+------------------------------
+"v.colour" (element data on the ped, or on the client)
+    Player colour, normally set by v-playercolours. The ped value wins.
+    It is read only when the blip is created (spawn or resource start), so a
+    colour change shows after the next respawn. Load v-playercolours before
+    the spawn resource in the server config, otherwise the first blip of a
+    joining player may get the default colour.
+
+Data set by this resource
+-------------------------
+"v.playerblip" (element data on the blip, server side only)
+    Marks blips created by this resource, so that blips of other resources
+    are not removed when a player blip is replaced. Not meant to be changed.
+
+meta.xml
+--------
+<info> holds only the author, version and description. The <script> entries
+define which files run on the server and on the client.
+
+Behaviour that is not configurable
+----------------------------------
+- Players do not see a blip for themselves.
+- Mafia 2 has no blip elements: client.js sets ped.onRadar instead and none
+  of the settings above apply.

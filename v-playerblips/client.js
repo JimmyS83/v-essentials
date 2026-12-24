@@ -2,89 +2,37 @@
 
 // ----------------------------------------------------------------------------
 
+// In all games except Mafia 2 the blips are created by server.js only.
 // Mafia 2 has no blip elements, so other players go on the game's own map instead (the game keeps it through skin changes)
+
+function isMafiaTwo() {
+	return typeof GAME_MAFIA_TWO != "undefined" && game.game == GAME_MAFIA_TWO;
+}
+
+// ----------------------------------------------------------------------------
+
 addEventHandler("OnPedSpawn", function (event, ped) {
-	if (typeof GAME_MAFIA_TWO != "undefined" && game.game == GAME_MAFIA_TWO) {
-		if (ped != localPlayer && ped.isType(ELEMENT_PLAYER)) {
-			ped.onRadar = true;
-		}
+	if (isMafiaTwo() && ped != localPlayer && ped.isType(ELEMENT_PLAYER)) {
+		ped.onRadar = true;
 	}
 });
 
 // ----------------------------------------------------------------------------
 
 bindEventHandler("OnResourceStart", thisResource, function (event, resource) {
-	if (typeof GAME_MAFIA_TWO != "undefined" && game.game == GAME_MAFIA_TWO) {
+	if (isMafiaTwo()) {
 		getElementsByType(ELEMENT_PLAYER).forEach(function (ped) {
 			if (ped != localPlayer) {
 				ped.onRadar = true;
 			}
 		});
-		return;
-	}
-
-	let clients = getClients();
-	for (let i in clients) {
-		if (clients[i] != localClient) {
-			setClientBlip(clients[i], clients[i].getData("v.colour"));
-		}
 	}
 });
-
-// ----------------------------------------------------------------------------
-
-addEventHandler("OnElementStreamIn", function (event, ped) {
-	//if(ped.type == ELEMENT_PLAYER) {
-	//	if(ped != localPlayer) {
-	//		if(ped.getData("v.blip") == null) {
-	//			setPlayerBlip(ped);
-	//		}
-	//	} else {
-	//		setTimeout(destroyElement, 500, ped.getData("v.blip"));
-	//	}
-	//}
-});
-
-// ----------------------------------------------------------------------------
-
-function getClientFromPed(ped) {
-	let clients = getClients();
-	for (let i in clients) {
-		if (clients[i].player != null) {
-			if (clients[i].player == ped) {
-				return clients[i];
-			}
-		}
-	}
-
-	return false;
-}
-
-// ----------------------------------------------------------------------------
-
-function setPlayerBlip(player) {
-	if (localPlayer == player) {
-		return false;
-	}
-
-	let colour = COLOUR_WHITE;
-	if (player.getData("v.colour")) {
-		colour = player.getData("v.colour");
-	}
-	let tempBlip = createBlipAttachedTo(player, 0, 2, colour);
-	player.getData("v.blip", tempBlip)
-}
-
-// ----------------------------------------------------------------------------
-
-function setClientBlip(client, colour) {
-	let tempBlip = createBlipAttachedTo(client.player, 0, 2, colour);
-}
 
 // ----------------------------------------------------------------------------
 
 bindEventHandler("OnResourceStop", thisResource, function (event, resource) {
-	if (typeof GAME_MAFIA_TWO != "undefined" && game.game == GAME_MAFIA_TWO) {
+	if (isMafiaTwo()) {
 		getElementsByType(ELEMENT_PLAYER).forEach(function (ped) {
 			ped.onRadar = false;
 		});

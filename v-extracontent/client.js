@@ -526,7 +526,7 @@ function getCustomSoundLength(soundName) {
 
 // ===========================================================================
 
-function playCustomSound(soundName) {
+function playCustomSound(soundName, volume = 1.0) {
 	let soundObject = getCustomSound(soundName);
 
 	if (soundObject != null) {

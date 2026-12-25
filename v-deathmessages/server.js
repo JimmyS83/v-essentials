@@ -21,31 +21,6 @@ let deathMessageColour = toColour(237, 67, 55, 255);
 
 // ----------------------------------------------------------------------------
 
-// This code will work for any named ped...
-// The Mafia servers have OnPedDeath (no weapon) instead of OnPedWasted
-addEventHandler((server.game >= V_GAME_MAFIA_ONE) ? "OnPedDeath" : "OnPedWasted", function(event, ped, attacker, weapon, pedPiece) {
-	if(ped.isType(ELEMENT_PLAYER)) {
-		let pedClient = getClientFromPlayerElement(ped);
-		let pedName = (pedClient != null) ? pedClient.name : ped.name;
-		if(attacker) {
-			if(attacker.isType(ELEMENT_PLAYER)) {
-				let attackerClient = getClientFromPlayerElement(attacker);
-				let attackerName = (attackerClient != null) ? attackerClient.name : attacker.name;
-				let weaponName = (server.game < V_GAME_MAFIA_ONE && typeof weaponNames[server.game] != "undefined" && weapon != null) ? weaponNames[server.game][weapon] : undefined;
-				if(typeof weaponName != "undefined") {
-					message(`${attackerName} killed ${pedName} with ${weaponName}`, deathMessageColour);
-				} else {
-					message(`${attackerName} killed ${pedName}`, deathMessageColour);
-				}
-			} else {
-				message(`Something killed ${pedName}`, deathMessageColour);
-			}
-		} else {
-			message(`${pedName} died`, deathMessageColour);
-		}
-	}
-});
-
 let weaponNames = {
 	[V_GAME_GTA_III]: [ // GTA III
 		"Fist",
@@ -220,4 +195,51 @@ let weaponNames = {
 		31: "Sword",
 		32: "Dogs Head",
 	},
-}
+};
+
+// EFLC uses the same weapon list as GTA IV
+weaponNames[V_GAME_GTA_IV_EFLC] = weaponNames[V_GAME_GTA_IV];
+
+// Damage types reported as "weapon" which are not real weapons (IDs differ per game)
+Object.assign(weaponNames[V_GAME_GTA_III], { 16: "Vehicle", 17: "Vehicle", 18: "Explosion", 19: "Drive-by" });
+Object.assign(weaponNames[V_GAME_GTA_VC], { 39: "Vehicle", 40: "Vehicle", 41: "Explosion", 42: "Drive-by" });
+
+// ----------------------------------------------------------------------------
+
+// This code will work for any named ped...
+// The Mafia servers have OnPedDeath (no weapon) instead of OnPedWasted
+addEventHandler((server.game >= V_GAME_MAFIA_ONE) ? "OnPedDeath" : "OnPedWasted", function(event, ped, attacker, weapon, pedPiece) {
+	if(ped.isType(ELEMENT_PLAYER)) {
+		let pedClient = getClientFromPlayerElement(ped);
+		let pedName = (pedClient != null) ? pedClient.name : ped.name;
+
+		// The attacker can be a vehicle (e.g. run over), so credit its driver.
+		// The victim's own vehicle (crash, explosion) does not count as an attacker.
+		if(attacker && attacker.isType(ELEMENT_VEHICLE)) {
+			if(attacker == ped.vehicle) {
+				attacker = null;
+			} else {
+				attacker = attacker.getOccupant(0) || attacker;
+			}
+		}
+
+		if(attacker == ped) {
+			message(`${pedName} committed suicide`, deathMessageColour);
+		} else if(attacker) {
+			if(attacker.isType(ELEMENT_PLAYER)) {
+				let attackerClient = getClientFromPlayerElement(attacker);
+				let attackerName = (attackerClient != null) ? attackerClient.name : attacker.name;
+				let weaponName = (server.game < V_GAME_MAFIA_ONE && typeof weaponNames[server.game] != "undefined" && weapon != null) ? weaponNames[server.game][weapon] : undefined;
+				if(typeof weaponName != "undefined") {
+					message(`${attackerName} killed ${pedName} with ${weaponName}`, deathMessageColour);
+				} else {
+					message(`${attackerName} killed ${pedName}`, deathMessageColour);
+				}
+			} else {
+				message(`Something killed ${pedName}`, deathMessageColour);
+			}
+		} else {
+			message(`${pedName} died`, deathMessageColour);
+		}
+	}
+});

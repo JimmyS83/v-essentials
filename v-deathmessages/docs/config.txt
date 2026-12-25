@@ -1,0 +1,66 @@
+v-deathmessages - configuration
+===============================
+
+The module has no config.json. All settings are edited directly in server.js.
+Restart the resource (or the server) after any change.
+
+
+1. Message colour
+-----------------
+Variable:  deathMessageColour
+Format:    toColour(red, green, blue, alpha), each value 0-255
+Default:   toColour(237, 67, 55, 255)  (red)
+
+
+2. Message texts
+----------------
+Location:  event handler at the end of server.js (message(...) calls)
+
+Situation                              Default text
+-------------------------------------  -------------------------------------
+Killed by a player, weapon known       <killer> killed <victim> with <weapon>
+Killed by a player, weapon unknown     <killer> killed <victim>
+Killed by own weapon or explosion      <victim> committed suicide
+Killed by a non-player ped, or by a    Something killed <victim>
+vehicle without a driver
+No attacker, or own vehicle            <victim> died
+
+Keep the ${...} placeholders and the backtick quotes when editing.
+
+
+3. Weapon names
+---------------
+Variable:  weaponNames
+
+One list per game. The position in the list is the game's weapon ID, starting
+at 0. You can rename entries, but do not reorder or remove them.
+
+Game              Key                    Format
+----------------  ---------------------  --------------------------------
+GTA III           V_GAME_GTA_III         list
+GTA Vice City     V_GAME_GTA_VC          list (IDs 0-33)
+GTA San Andreas   V_GAME_GTA_SA          list
+GTA IV            V_GAME_GTA_IV          list
+GTA IV EFLC       V_GAME_GTA_IV_EFLC     shares the GTA IV list
+Mafia 1           V_GAME_MAFIA_ONE       ID: name pairs (currently unused,
+                                         Mafia messages show no weapon)
+
+An ID without a name produces the message without the "with <weapon>" part.
+
+
+4. Damage type names
+--------------------
+Location:  Object.assign(...) lines below weaponNames
+Remove an entry to hide that text from the message.
+
+Name        GTA III IDs   Vice City IDs   Meaning
+----------  ------------  --------------  -----------------------------
+Vehicle     16, 17        39, 40          Rammed or run over
+Explosion   18            41              Explosion
+Drive-by    19            42              Shot from a moving vehicle
+
+
+5. meta.xml
+-----------
+title, author, version and description of the resource. The <script> entry
+must stay type="server".

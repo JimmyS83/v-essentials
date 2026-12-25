@@ -1,11 +1,14 @@
 "use strict";
 
 // ----------------------------------------------------------------------------
+// Settings (described in docs/config.txt)
 
 let welcomeMessageColour = toColour(144, 255, 96, 255);
+let geoipDatabaseFile = "geoip-country.mmdb";
 
 // ----------------------------------------------------------------------------
 
+// Indexed by the disconnect type passed to OnPlayerQuit
 let disconnectReasons = [
 	"Lost Connection",
 	"Disconnected",
@@ -22,25 +25,7 @@ let disconnectReasons = [
 
 // ----------------------------------------------------------------------------
 
-let gameNames = [
-	"Unknown",
-	"GTA III",
-	"GTA Vice City",
-	"GTA San Andreas",
-	"GTA Underground",
-	"GTA IV",
-	"GTA IV (EFLC)",
-	"Unknown",
-	"Unknown",
-	"Unknown",
-	"Mafia: The City of Lost Heaven",
-	"Mafia II",
-	"Mafia III",
-	"Mafia Definitive Edition",
-];
-
-// ----------------------------------------------------------------------------
-
+// Indexed by server.game
 let gameAnnounceColour = [
 	COLOUR_BLACK,
 	COLOUR_SILVER,
@@ -61,28 +46,63 @@ let gameAnnounceColour = [
 // ----------------------------------------------------------------------------
 
 addEventHandler("OnPlayerJoined", function (event, client) {
-	client.setData("connectTime", new Date().getTime());
+	client.setData("connectTime", Date.now());
 	messageClient(`Welcome to ${server.name}!`, client, welcomeMessageColour);
 	messageClient(`Use /help for commands and info`, client, COLOUR_YELLOW);
 
-	let messageText = `${client.name} has joined the game.`;
-	if (typeof module.geoip != "undefined") {
-		let countryName = module.geoip.getCountryName("geoip-country.mmdb", client.ip) || "Unknown";
-		if (countryName != "Unknown") {
-			messageText = `👋 [#0099FF]${client.name} [#FFFFFF]has joined the game from ${countryName}`;
-		}
+	let messageText = `👋 [#0099FF]${getSafeName(client)} [#FFFFFF]has joined the game`;
+	let countryName = getCountryName(client.ip);
+	if (countryName != null) {
+		messageText += ` from ${countryName}`;
 	}
 
-	message(messageText, gameAnnounceColour[server.game]);
-	//console.log(messageText);
+	message(messageText, getAnnounceColour());
 });
 
 // ----------------------------------------------------------------------------
 
 addEventHandler("OnPlayerQuit", function (event, client, reason) {
-	let messageText = `👋 [#0099FF]${client.name} [#FFFFFF]left the game [#999999](${disconnectReasons[reason]})`;
-	message(messageText, gameAnnounceColour[server.game]);
-	//console.log(messageText);
+	let reasonText = disconnectReasons[reason] || "Unknown";
+	message(`👋 [#0099FF]${getSafeName(client)} [#FFFFFF]left the game [#999999](${reasonText})`, getAnnounceColour());
 });
+
+// ----------------------------------------------------------------------------
+
+// Removes chat colour codes from the player name, so it cannot recolour or fake messages
+function getSafeName(client) {
+	let name = String(client.name);
+	let previousName;
+	// Repeat, because removing one code can join the surrounding characters into a new one
+	do {
+		previousName = name;
+		name = name.replace(/\[#[0-9A-Fa-f]{6}\]/g, "");
+	} while (name != previousName);
+	return name;
+}
+
+// ----------------------------------------------------------------------------
+
+// Returns null if the GeoIP module is not loaded or the country cannot be resolved
+function getCountryName(ip) {
+	if (typeof module.geoip == "undefined") {
+		return null;
+	}
+
+	try {
+		let countryName = module.geoip.getCountryName(geoipDatabaseFile, ip);
+		return (countryName && countryName != "Unknown") ? countryName : null;
+	} catch (error) {
+		// A GeoIP failure must not suppress the join message
+		console.log(`[v-joinquit] GeoIP lookup failed: ${error}`);
+		return null;
+	}
+}
+
+// ----------------------------------------------------------------------------
+
+function getAnnounceColour() {
+	let colour = gameAnnounceColour[server.game];
+	return (typeof colour != "undefined") ? colour : COLOUR_SILVER;
+}
 
 // ----------------------------------------------------------------------------

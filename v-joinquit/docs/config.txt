@@ -1,0 +1,66 @@
+v-joinquit - configuration
+==========================
+
+This resource has no config.json. All settings are in server.js.
+Restart the resource after any change.
+
+SETTINGS
+--------
+
+welcomeMessageColour
+    Colour of the private "Welcome to <server name>!" line.
+    Format: toColour(red, green, blue, alpha), each value 0-255.
+    Default: toColour(144, 255, 96, 255)
+
+geoipDatabaseFile
+    MaxMind database (.mmdb) used to resolve the player's country.
+    The path starts in the server directory; relative paths are supported.
+    Default: "geoip-country.mmdb"
+
+disconnectReasons
+    Texts shown in the leave message. The position in the list is the
+    disconnect type sent by the server (first entry = 0). Change the texts,
+    but keep the order. Types not in the list are shown as "Unknown".
+    Default: 0 Lost Connection, 1 Disconnected, 2 Unsupported Client,
+    3 Wrong Game, 4 Incorrect Password, 5 Unsupported Executable,
+    6 Disconnected, 7 Banned, 8 Failed, 9 Invalid Name, 10 Crashed
+
+gameAnnounceColour
+    Base colour of the join/leave messages, selected by server.game
+    (first entry = 0). GTA Vice City is 2, default COLOUR_AQUA.
+    Games not in the list use COLOUR_SILVER.
+    Inline colour codes in the message override the base colour.
+
+TEXTS AND COLOURS WRITTEN DIRECTLY IN THE CODE
+----------------------------------------------
+
+OnPlayerJoined handler
+    "Welcome to <server name>!"            private, welcomeMessageColour
+    "Use /help for commands and info"      private, COLOUR_YELLOW
+        Remove or edit this line if no resource provides /help.
+    "<name> has joined the game[ from <country>]"   sent to everyone
+
+OnPlayerQuit handler
+    "<name> left the game (<reason>)"      sent to everyone
+
+Inline colour codes ([#RRGGBB])
+    [#0099FF]  player name
+    [#FFFFFF]  message text
+    [#999999]  disconnect reason
+
+GEOIP (OPTIONAL)
+----------------
+
+The country is shown only when:
+  1. the GeoIP module (mod_geoip) is loaded in the server configuration,
+  2. the database file exists (free download from MaxMind, account needed),
+  3. the player's IP address is found in the database. Private/LAN
+     addresses normally are not.
+Otherwise the join message is sent without the country.
+
+SHARED DATA
+-----------
+
+connectTime
+    Player data set on join: connection time in milliseconds since 1970.
+    This resource does not read it; other resources may.

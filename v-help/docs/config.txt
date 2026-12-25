@@ -1,0 +1,46 @@
+v-help - configuration
+======================
+
+This resource has no config.json. All settings are in the CONFIG object at the
+top of client.js. After a change, restart the resource (/restart v-help) or the
+server.
+
+CONFIG.resources
+----------------
+Names of the resources that v-help checks. A category or key is shown only if
+the matching resource is running. Change a value if you renamed a resource.
+
+  Key         Default        Controls
+  ----------  -------------  -----------------------------------------------
+  sandbox     "v-sandbox"    Categories: vehicle, ped, player, other
+  admin       "v-admin"      Category: admin
+  runcode     "v-runcode"    Category: code
+  afk         "v-afk"        Category: afk
+  spawn       "v-spawn"      Category: spawn
+  passenger   "v-passenger"  Key: G (enter as passenger)
+  hudToggle   "v-hudtoggle"  Keys: F7 (HUD), F8 (chat)
+  cheatKeys   "cheatkeys"    Keys: 2, 3, 5, 6, 7
+
+The "keys" category is shown if at least one key resource is running.
+
+CONFIG.respawnAdminOnly
+-----------------------
+  Default: true
+  true   /respawn is listed only for admins (stock v-spawn behaviour).
+  false  /respawn is listed for everyone (modified v-spawn).
+  This only changes the help text, not the permissions in v-spawn.
+
+GREY
+----
+  Default: "[#666666]"
+  Colour tag used for headings and hints.
+
+Texts, aliases and command lists
+--------------------------------
+  Command lists      "switch" block in the /help command handler
+  Topic aliases      "case" labels (e.g. veh, v, car, vehicle)
+  Key descriptions   getKeyList()
+  Main help screen   showMainHelpList()
+
+The command lists are static. Update them when you add, remove or rename
+commands in other resources.

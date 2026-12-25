@@ -1,0 +1,37 @@
+v-afk - settings description
+============================
+
+The module has NO config.json. All values are directly in the code;
+after changing them, the resource must be restarted.
+
+CONFIGURABLE VALUES
+-------------------
+SPAWN_SYNC_DELAY_MS        server.js, default 500 (ms)
+    Delay after spawn before the AFK state is copied to the player's new element.
+    If an AFK player doesn't appear as AFK after respawn, increase this value.
+
+download_priority_group    meta.xml, default 101
+    Resource download priority (higher = earlier). According to the comment in meta.xml,
+    crp-gamemode depends on v-afk. If you don't use it, it has no effect on AFK functionality.
+
+Logging                    client.js, server.js (console.log)
+    Has no switch. Disable it by removing or commenting out the lines.
+
+NAMES USED BY OTHER SCRIPTS (do not change without updating all places)
+------------------------------------------------------------------------
+"v.afk" (data)             set by server.js
+    Stored on the client and on the player element. 1 = AFK, 0 = active.
+    Read by, for example, v-nametags and v-scoreboard from the v-essentials bundle.
+
+"v.afk" (network event)    client.js -> server.js
+    true = game window lost focus, false = focus returned.
+
+"OnPlayerGameDefocused"    server.js, parameters (event, client)
+"OnPlayerGameFocused"      server.js, parameters (event, client)
+    Events for other scripts. They fire only on an actual state change
+    and only when the client has a player element (is spawned).
+
+BEHAVIOR THAT CANNOT BE CONFIGURED
+----------------------------------
+AFK = the game window is not active. The module does not measure inactivity:
+a player who has the game in the foreground and does nothing is not marked as AFK.

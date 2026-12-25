@@ -1,167 +1,249 @@
 "use strict";
 
 // ----------------------------------------------------------------------------
+// Settings (see docs/config.txt)
+
+const CONFIG = {
+	// Resource names used to detect which features are available
+	resources: {
+		sandbox: "v-sandbox",
+		admin: "v-admin",
+		runcode: "v-runcode",
+		afk: "v-afk",
+		spawn: "v-spawn",
+		passenger: "v-passenger",
+		hudToggle: "v-hudtoggle",
+		cheatKeys: "cheatkeys"
+	},
+
+	// Set to false if your v-spawn allows every player to use /respawn
+	respawnAdminOnly: false
+};
+
+// Grey colour tag used for headings and hints
+const GREY = "[#666666]";
+
+// ----------------------------------------------------------------------------
 
 addCommandHandler("help", function (command, params) {
-	if (!params || params == "") {
-		showMainHelpList();
-	} else {
-		switch (params.toLowerCase()) {
-			case "veh":
-			case "v":
-			case "car":
-			case "vehicle":
-				message("/veh, /vehicle, /car, /v, /spawncar, /spawnveh, /addcar, /addveh", COLOUR_WHITE);
-				message("/veh_fix, /veh_delete, /veh_siren, /veh_alarm, /veh_horn, /veh_locked, /veh_engine, /veh_wander", COLOUR_WHITE);
-				message("/veh_light, /veh_panel, /veh_door, /veh_wheel, /veh_doors, /veh_god, /veh_lights, /veh_radio", COLOUR_WHITE);
-				message("/veh_mission, /veh_rgba1, /veh_rgba2, /veh_colour1, /veh_colour2, /veh_colour3, /veh_colour4", COLOUR_WHITE);
-				message("/veh_collisions, /veh_cruisespeed, /veh_drivingstyle, /veh_handling, /veh_driveto, /veh_scale", COLOUR_WHITE);
-				break;
+	const topic = (params || "").trim().toLowerCase();
 
-			case "ped":
-			case "civ":
-			case "c":
-			case "npc":
-			case "bot":
-			case "civilian":
-				message("[#666666]/ped <id/name>[#FFFFFF]to spawn a ped.", COLOUR_WHITE);
-				message("[#666666]The following commands can be used on any ped:", COLOUR_WHITE);
-				message("/ped_skin /ped_followme /ped_followplr /ped_crouch /ped_gun /ped_nogun /ped_aimatme", COLOUR_WHITE);
-				message("/ped_wander /ped_enterveh /ped_exitveh /ped_walkstyle /ped_armour /ped_health /ped_god", COLOUR_WHITE);
-				message("/ped_jump /ped_walkfwd /ped_runfwd /ped_stats /ped_threat /ped_nothreat /ped_resurrect", COLOUR_WHITE);
-				message("/ped_collision /ped_hailtaxi /ped_aimatplr /ped_aimatveh", COLOUR_WHITE);
-				break;
+	switch (topic) {
+		case "veh":
+		case "v":
+		case "car":
+		case "vehicle":
+			if (checkAvailable(CONFIG.resources.sandbox)) {
+				showLines([
+					"/veh, /vehicle, /car, /v, /spawncar, /spawnveh, /addcar, /addveh",
+					"/veh_fix, /veh_delete, /veh_siren, /veh_alarm, /veh_horn, /veh_lock, /veh_engine, /veh_wander",
+					"/veh_light, /veh_panel, /veh_door, /veh_wheel, /veh_doors, /veh_god, /veh_lights, /veh_radio",
+					"/veh_mission, /veh_rgb, /veh_colour1, /veh_colour2, /veh_colour3, /veh_colour4",
+					"/veh_collisions, /veh_cruisespeed, /veh_drivingstyle, /veh_handling, /veh_driveto, /veh_scale"
+				]);
+			}
+			break;
 
-			case "plr":
-			case "player":
-				message("[#666666]The following commands can be used on your player:", COLOUR_WHITE);
-				message("/skin /health /armour /gun /goto /god /input /clear /hud /collisions /interior /dimension", COLOUR_WHITE);
-				message("/warpinveh /stars /stamina", COLOUR_WHITE);
-				break;
+		case "ped":
+		case "civ":
+		case "c":
+		case "npc":
+		case "bot":
+		case "civilian":
+			if (checkAvailable(CONFIG.resources.sandbox)) {
+				showLines([
+					GREY + "/ped <id/name> [#FFFFFF]to spawn a ped.",
+					GREY + "The following commands can be used on any ped:",
+					"/ped_follow /ped_crouch /ped_gun /ped_nogun /ped_aimatme",
+					"/ped_wander /ped_enterveh /ped_exitveh /ped_walkstyle /ped_armour /ped_health /ped_god",
+					"/ped_jump /ped_walkfwd /ped_runfwd /ped_stats /ped_threat /ped_nothreat /ped_resurrect",
+					"/ped_coll /ped_hailtaxi /ped_aimatplr /ped_aimatveh"
+				]);
+			}
+			break;
 
-			case "admin":
-				message("[#666666]The following commands can be used for admin access:", COLOUR_WHITE);
-				message("/admin /goto /gethere", COLOUR_WHITE);
-				break;
+		case "plr":
+		case "player":
+			if (checkAvailable(CONFIG.resources.sandbox)) {
+				showLines([
+					GREY + "The following commands can be used on your player:",
+					"/skin /health /armour /gun /goto /god /input /clear /collisions /interior /vw",
+					"/warpinveh /stars /stamina"
+				]);
+			}
+			break;
 
-			case "code":
+		case "other":
+			if (checkAvailable(CONFIG.resources.sandbox)) {
+				showLines([
+					GREY + "Other commands (world, effects, camera):",
+					"/time /weather /gamespeed /trafficdensity /civdensity",
+					"/explosion /playsound /campos /fade"
+				]);
+			}
+			break;
+
+		case "admin":
+			if (checkAvailable(CONFIG.resources.admin)) {
+				showLines([
+					GREY + "The following commands require admin access:",
+					"/kick /ban /unban /a /announce /ip /geoip /makeadmin",
+					"/trainers /scripts /blockscript /reloadadmins /reloadbans"
+				]);
+			}
+			break;
+
+		case "code":
+			if (checkAvailable(CONFIG.resources.runcode)) {
 				if (localClient.administrator) {
-					message("[#666666]The following commands can be used for code execution:", COLOUR_WHITE);
-					message("/jse /sse /lse /jsr /ssr /lsr", COLOUR_WHITE);
+					showLines([
+						GREY + "The following commands can be used for code execution:",
+						"/jse /sse /lse /jsr /ssr /lsr"
+					]);
+				} else {
+					showLines([GREY + "Code execution commands are for admins only."]);
 				}
-				break;
+			}
+			break;
 
-			case "afk":
-				message("[#666666]The following commands can be used for AFK status:", COLOUR_WHITE);
-				message("/autoafk /afk", COLOUR_WHITE);
-				break;
+		case "afk":
+			if (checkAvailable(CONFIG.resources.afk)) {
+				showLines([GREY + "AFK status is set automatically when your game window loses focus."]);
+			}
+			break;
 
-			case "keys":
-				let enabledKeys = "";
-				if (findResourceByName("v-passenger") != null) {
-					enabledKeys += "[#FFFFFF]G: [#AAAAAA]Passenger";
-				}
+		case "keys":
+			showKeys();
+			break;
 
-				if (findResourceByName("v-togglehud") != null) {
-					enabledKeys += " 🔹 [#FFFFFF]F7: [#AAAAAA]Toggle HUD";
-				}
+		case "spawn":
+			if (checkAvailable(CONFIG.resources.spawn)) {
+				showSpawnHelp();
+			}
+			break;
 
-				if (findResourceByName("cheatkeys") != null) {
-					enabledKeys += " 🔹 [#FFFFFF]2: [#AAAAAA]Speed Boost 🔹 [#FFFFFF]3: [#AAAAAA]Stop 🔹 [#FFFFFF]5: [#AAAAAA]Reverse 🔹 [#FFFFFF]6: [#AAAAAA]Fix & Heal 🔹 [#FFFFFF]7: [#AAAAAA]Jump";
-				}
-
-				message("Keys: " + enabledKeys, COLOUR_WHITE);
-				break;
-
-			case "spawn":
-				message("[#666666]The following commands can be used for spawns:", COLOUR_WHITE);
-				message(`/respawn ${(localClient.administrator) ? "/addspawn /delspawn" : ""}`, COLOUR_WHITE);
-
-			default:
-				showMainHelpList();
-				break;
-
-		}
+		default:
+			showMainHelpList();
+			break;
 	}
 });
+
+// ----------------------------------------------------------------------------
+
+function isRunning(resourceName) {
+	const resource = findResourceByName(resourceName);
+	return resource != null && resource.isStarted;
+}
+
+// ----------------------------------------------------------------------------
+
+// Like isRunning(), but also tells the player when the feature is missing
+function checkAvailable(resourceName) {
+	if (isRunning(resourceName)) {
+		return true;
+	}
+
+	message("This feature is not available on this server.", COLOUR_YELLOW);
+	return false;
+}
+
+// ----------------------------------------------------------------------------
+
+function showLines(lines) {
+	for (const line of lines) {
+		message(line, COLOUR_WHITE);
+	}
+}
+
+// ----------------------------------------------------------------------------
+
+// Returns the descriptions of keys provided by the running resources
+function getKeyList() {
+	const keys = [];
+
+	if (isRunning(CONFIG.resources.passenger)) {
+		keys.push("[#FFFFFF]G: [#AAAAAA]Passenger");
+	}
+
+	if (isRunning(CONFIG.resources.hudToggle)) {
+		keys.push("[#FFFFFF]F7: [#AAAAAA]Toggle HUD");
+		keys.push("[#FFFFFF]F8: [#AAAAAA]Toggle Chat");
+	}
+
+	if (isRunning(CONFIG.resources.cheatKeys)) {
+		keys.push("[#FFFFFF]2: [#AAAAAA]Speed Boost");
+		keys.push("[#FFFFFF]3: [#AAAAAA]Stop");
+		keys.push("[#FFFFFF]5: [#AAAAAA]Reverse");
+		keys.push("[#FFFFFF]6: [#AAAAAA]Fix & Heal");
+		keys.push("[#FFFFFF]7: [#AAAAAA]Jump");
+	}
+
+	return keys;
+}
+
+// ----------------------------------------------------------------------------
+
+function showKeys() {
+	const keys = getKeyList();
+	message("Keys: " + (keys.length > 0 ? keys.join(" 🔹 ") : "[#AAAAAA]none"), COLOUR_WHITE);
+}
+
+// ----------------------------------------------------------------------------
+
+function showSpawnHelp() {
+	const isAdmin = localClient.administrator;
+	const commands = [];
+
+	if (isAdmin || !CONFIG.respawnAdminOnly) {
+		commands.push("/respawn");
+	}
+
+	if (isAdmin) {
+		commands.push("/addspawn", "/delspawn", "/listspawns");
+	}
+
+	if (commands.length == 0) {
+		showLines([GREY + "Spawn commands are for admins only."]);
+		return;
+	}
+
+	showLines([
+		GREY + "The following commands can be used for spawns:",
+		commands.join(" ")
+	]);
+}
 
 // ----------------------------------------------------------------------------
 
 function showMainHelpList() {
 	message("❓  [#0088FF]HELP [#FFFF00]=================================================", COLOUR_YELLOW);
 
-	let enabledCategories = "";
-	let enabledKeys = "";
-	if (findResourceByName("v-sandbox") != null) {
-		if (findResourceByName("v-sandbox").isStarted) {
-			enabledCategories += " 🔹 vehicle";
-			enabledCategories += " 🔹 ped";
-			enabledCategories += " 🔹 player";
-			enabledCategories += " 🔹 other";
-			enabledCategories += " 🔹 keys";
+	const categories = [];
+
+	if (isRunning(CONFIG.resources.sandbox)) {
+		categories.push("vehicle", "ped", "player", "other");
+	}
+
+	if (getKeyList().length > 0) {
+		categories.push("keys");
+	}
+
+	const optional = {
+		admin: CONFIG.resources.admin,
+		code: CONFIG.resources.runcode,
+		afk: CONFIG.resources.afk,
+		spawn: CONFIG.resources.spawn
+	};
+
+	for (const category in optional) {
+		if (isRunning(optional[category])) {
+			categories.push(category);
 		}
 	}
 
-	if (findResourceByName("v-admin") != null) {
-		if (findResourceByName("v-admin").isStarted) {
-			enabledCategories += " 🔹 admin"
-		}
-	}
-
-	if (findResourceByName("v-runcode") != null) {
-		if (findResourceByName("v-runcode").isStarted) {
-			enabledCategories += " 🔹 code"
-		}
-	}
-
-	if (findResourceByName("v-afk") != null) {
-		if (findResourceByName("v-afk").isStarted) {
-			enabledCategories += " 🔹 afk"
-		}
-	}
-
-	if (findResourceByName("v-spawn") != null) {
-		if (findResourceByName("v-spawn").isStarted) {
-			enabledCategories += " 🔹 spawn";
-		}
-	}
-
-	message("Categories: [#FFFFFF]" + enabledCategories, toColour(200, 200, 200, 255));
+	message("Categories: [#FFFFFF]" + categories.join(" 🔹 "), toColour(200, 200, 200, 255));
 	message("Use /help <name> for information", toColour(220, 220, 220, 255));
 	message("Example: [#FFFFFF]/help vehicle", toColour(200, 200, 200, 255));
 }
-
-/*	if(findResourceByName("v-passenger") != null) {
-		enabledKeys += "[#FFFFFF]G: [#AAAAAA]Passenger";
-	}
-
-	if(findResourceByName("v-togglehud") != null) {
-		enabledKeys += " 🔹 [#FFFFFF]F7: [#AAAAAA]Toggle HUD";
-	}
-
-	if(findResourceByName("cheatkeys") != null) {
-		enabledKeys += " 🔹 [#FFFFFF]2: [#AAAAAA]Speed Boost 🔹 [#FFFFFF]3: [#AAAAAA]Stop 🔹 [#FFFFFF]5: [#AAAAAA]Reverse 🔹 [#FFFFFF]6: [#AAAAAA]Fix & Heal 🔹 [#FFFFFF]7: [#AAAAAA]Jump";
-	}
-*/
-
-// ----------------------------------------------------------------------------
-
-/*
-addEventHandler("OnPlayerChat", function(event, client, chatMessage) {
-	let gunCheats = ["gunsgunsguns", "thugstools", "nuttertools", "professionaltools", "lxgiwyl", "professionalskit", "uzumymw"];
-	gunCheats.forEach(function(gunCheat) {
-		if(chatMessage.toLowerCase().search(gunCheat.toLowerCase()) != -1) {
-			message("Use /gun for a weapon!", COLOUR_YELLOW);
-		}
-	});
-
-	let vehicleCheats = ["AIWPRTON", "OLDSPEEDDEMON", "JQNTDMH", "VROCKPOKEY", "VPJTQWV", "WHERESTHEFUNERAL", "CELEBRITYSTATUS", "TRUEGRIME", "RZHSUEW", "JUMPJET", "KGGGDKP", "OHDUDE", "FOURWHEELFUN", "AMOMHRER", "ITSALLBULL", "FLYINGTOSTUNT", "MONSTERMASH"]
-	vehicleCheats.forEach(function(vehicleCheat) {
-		if(chatMessage.toLowerCase().search(vehicleCheat.toLowerCase()) != -1) {
-			message("Use /veh for a vehicle!", COLOUR_YELLOW);
-		}
-	});
-});
-*/
 
 // ----------------------------------------------------------------------------

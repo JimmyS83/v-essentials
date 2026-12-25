@@ -1,0 +1,70 @@
+v-interiors - configuration
+===========================
+
+The module has no config.json. All settings are constants at the top of
+client.js. Edit the file and restart the resource to apply changes.
+
+
+GENERAL SETTINGS
+----------------
+
+ENTRY_POINT_CHECK_INTERVAL   (default: 50, milliseconds)
+    How often the player position is checked. Higher values save a little CPU,
+    but a running player may pass through small (0.5) entry points unnoticed.
+
+REARM_DISTANCE               (default: 2.0, game units)
+    After using an entry point, the player has to move farther than
+    range + REARM_DISTANCE from both of its positions before any entry point
+    can trigger again. Prevents an endless in/out loop. Do not set it to 0.
+
+FADE_DURATION                (default: 0.5, seconds)
+    Length of the screen fade out and fade in. The teleport happens when the
+    fade out ends.
+
+ALLOW_IN_VEHICLE             (default: false, true/false)
+    true  = entry points also trigger while the player sits in a vehicle
+    false = entry points work on foot only
+
+CHECK_INTERIOR_ON_EXIT       (default: true, true/false)
+    Applies to entry points with a teleport position.
+    true  = the inside position only leads out if the player is in the
+            interior of that entry point
+    false = the inside position always leads out, even for a player who is in
+            the outside world
+
+RESET_INTERIOR_ON_RESPAWN    (default: false, true/false)
+    true  = interior is set to 0 after the player (re)spawns
+    false = interior is left as it is. Use this if your spawn script spawns
+            players inside interiors.
+
+
+ENTRY POINTS (array "entryPoints")
+----------------------------------
+
+The array is indexed by game ID (2 = GTA Vice City). Only Vice City is
+supported; the San Andreas list is an empty placeholder.
+
+Each entry point is one line:
+
+    [name, position, range, interior, heading, teleport, teleportHeading]
+
+    name             Text description, used only for readability.
+    position         Vec3, trigger position (outside).
+    range            Trigger radius in game units, used for both positions.
+    interior         Interior ID to switch to.
+    heading          Player heading in radians when coming out at "position".
+                     Used only if "teleport" is set.
+    teleport         Vec3, inside position, or false. If false, "position"
+                     works in both directions and only the interior changes.
+                     Use it for doorways you can walk through.
+    teleportHeading  Player heading in radians when arriving at "teleport".
+                     Used only if "teleport" is set.
+
+Heading reference: 0 = north, 1.57 = west, 3.14 = south, -1.57 = east.
+
+
+RELATED FILES
+-------------
+
+meta.xml only declares the resource information and loads client.js. It has no
+settings.

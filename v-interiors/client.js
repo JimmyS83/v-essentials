@@ -27,9 +27,31 @@ bindEventHandler("OnResourceStart", thisResource, function (event, resource) {
 
 // ----------------------------------------------------------------------------
 
-let entryPointCheckInterval = 50; // ms between checks for being at an entry point. Some have a range of only 0.5, so keep it short
+// Settings (see docs/config.txt)
+const ENTRY_POINT_CHECK_INTERVAL = 50;		// ms between checks. Some entry points have a range of only 0.5, so keep it short
+const REARM_DISTANCE = 2.0;					// extra distance (on top of the range) to walk away before any entry point triggers again
+const FADE_DURATION = 0.5;					// seconds, used for both fade out and fade in
+const ALLOW_IN_VEHICLE = false;				// allow entry points to trigger while the player sits in a vehicle
+const CHECK_INTERIOR_ON_EXIT = true;		// teleport exits only work while the player is in the matching interior
+const RESET_INTERIOR_ON_RESPAWN = false;		// put the player back to the outside world (interior 0) after (re)spawn
 
-let currentEntryPoint = 0
+// ----------------------------------------------------------------------------
+
+// Entry point columns
+const EP_NAME = 0;
+const EP_POSITION = 1;			// outside trigger position
+const EP_RANGE = 2;
+const EP_INTERIOR = 3;
+const EP_HEADING = 4;			// heading (radians) when coming out at EP_POSITION
+const EP_TELEPORT = 5;			// inside position, or false
+const EP_TELEPORT_HEADING = 6;	// heading (radians) when arriving at EP_TELEPORT
+
+const NO_ENTRY_POINT = -1;		// ready to trigger
+const UNKNOWN_ENTRY_POINT = -2;	// after start/respawn: find out where the player stands without triggering
+
+let currentEntryPoint = UNKNOWN_ENTRY_POINT;
+let transitionActive = false;
+let playerWasGone = false;		// true while the player is dead or not spawned
 let entryPoints = [
 	false,
 	false,
@@ -73,98 +95,162 @@ let entryPoints = [
 
 setInterval(function () {
 	if (game.game != V_GAME_GTA_VC) {
-		return false;
+		return;
 	}
 
-	if (localPlayer == null) {
-		return false;
+	if (!isPlayerAlive()) {
+		playerWasGone = true;
+		return;
 	}
 
+	if (playerWasGone) {
+		playerWasGone = false;
+		currentEntryPoint = UNKNOWN_ENTRY_POINT;
+
+		if (RESET_INTERIOR_ON_RESPAWN) {
+			localPlayer.interior = 0;
+			game.cameraInterior = 0;
+		}
+	}
+
+	if (transitionActive) {
+		return;
+	}
+
+	let points = entryPoints[game.game];
 	let playerPosition = localPlayer.position;
 
-	if (currentEntryPoint >= 0) {
-		if (playerPosition.distance(entryPoints[game.game][currentEntryPoint][1]) >= entryPoints[game.game][currentEntryPoint][2] + 2) {
-			if (entryPoints[game.game][currentEntryPoint][5] != false) {
-				if (playerPosition.distance(entryPoints[game.game][currentEntryPoint][5]) >= entryPoints[game.game][currentEntryPoint][2] + 2) {
-					currentEntryPoint = -1;
-				}
-			} else {
-				currentEntryPoint = -1;
-			}
-		}
+	// Standing on an entry point right after start/respawn must not teleport the player
+	if (currentEntryPoint == UNKNOWN_ENTRY_POINT) {
+		currentEntryPoint = points.findIndex(point => isAt(playerPosition, point, point[EP_RANGE]));
+		return;
 	}
 
-	// Still at an entry point, so no other one can be used yet
-	if (currentEntryPoint != -1) {
-		return false;
+	// Still at the last used entry point, so no other one can be used yet
+	if (currentEntryPoint != NO_ENTRY_POINT) {
+		let point = points[currentEntryPoint];
+
+		if (isAt(playerPosition, point, point[EP_RANGE] + REARM_DISTANCE)) {
+			return;
+		}
+
+		currentEntryPoint = NO_ENTRY_POINT;
 	}
 
-	for (let i in entryPoints[game.game]) {
-		if (currentEntryPoint == -1) {
-			if (playerPosition.distance(entryPoints[game.game][i][1]) <= entryPoints[game.game][i][2]) {
-				// See if there's a second position (to teleport to)
-				if (entryPoints[game.game][i][5] == false) {
-					// No second position, just fade and set interior
-					if (game.cameraInterior == entryPoints[game.game][i][3]) {
-						game.setPlayerControl(false);
-						localPlayer.invincible = true;
-						game.fadeCamera(false, 0.5, toColour(0, 0, 0, 255));
-						currentEntryPoint = i;
-						setTimeout(switchInteriorAndFadeIn, 500, -1);
-					} else {
-						game.setPlayerControl(false);
-						localPlayer.invincible = true;
-						game.fadeCamera(false, 0.5, toColour(0, 0, 0, 255));
-						currentEntryPoint = i;
-						setTimeout(switchInteriorAndFadeIn, 500, entryPoints[game.game][i][3]);
-					}
-				} else {
-					// A second position is provided. Fade, set interior and position
-					game.setPlayerControl(false);
-					localPlayer.invincible = true;
-					game.fadeCamera(false, 0.5, toColour(0, 0, 0, 255));
-					currentEntryPoint = i;
-					setTimeout(switchInteriorAndFadeIn, 500, entryPoints[game.game][i][3], entryPoints[game.game][i][5], entryPoints[game.game][i][6]);
-				}
+	if (!ALLOW_IN_VEHICLE && localPlayer.vehicle != null) {
+		return;
+	}
+
+	for (let i = 0; i < points.length; i++) {
+		let point = points[i];
+		let interior = point[EP_INTERIOR];
+		let teleport = point[EP_TELEPORT];
+
+		if (playerPosition.distance(point[EP_POSITION]) <= point[EP_RANGE]) {
+			if (teleport) {
+				startTransition(i, interior, teleport, point[EP_TELEPORT_HEADING]);
 			} else {
-				// See if a second position is available
-				if (entryPoints[game.game][i][5] != false) {
-					// Yes, so check if in range
-					if (playerPosition.distance(entryPoints[game.game][i][5]) <= entryPoints[game.game][i][2]) {
-						game.setPlayerControl(false);
-						localPlayer.invincible = true;
-						game.fadeCamera(false, 0.5, toColour(0, 0, 0, 255));
-						currentEntryPoint = i;
-						setTimeout(switchInteriorAndFadeIn, 500, -1, entryPoints[game.game][i][1], entryPoints[game.game][i][2]);
-					}
-				}
+				// Same spot is used for both directions, so toggle the interior
+				startTransition(i, game.cameraInterior == interior ? 0 : interior);
 			}
+			return;
+		}
+
+		if (teleport && playerPosition.distance(teleport) <= point[EP_RANGE]) {
+			// Some inside positions can also be reached from the outside world
+			if (CHECK_INTERIOR_ON_EXIT && game.cameraInterior != interior) {
+				continue;
+			}
+
+			startTransition(i, 0, point[EP_POSITION], point[EP_HEADING]);
+			return;
 		}
 	}
-}, entryPointCheckInterval);
+}, ENTRY_POINT_CHECK_INTERVAL);
 
 // ----------------------------------------------------------------------------
 
-function switchInteriorAndFadeIn(interiorID, position = false, heading = false) {
-	if (interiorID != -1) {
+// Is the local player spawned and alive?
+function isPlayerAlive() {
+	// Reading a ped which exists but is not spawned yet throws "ped not spawned"
+	try {
+		return localPlayer != null && localPlayer.health > 0;
+	} catch (error) {
+		return false;
+	}
+}
+
+// ----------------------------------------------------------------------------
+
+// Is the position within the given range of either side of an entry point?
+function isAt(position, point, range) {
+	if (position.distance(point[EP_POSITION]) <= range) {
+		return true;
+	}
+
+	return Boolean(point[EP_TELEPORT]) && position.distance(point[EP_TELEPORT]) <= range;
+}
+
+// ----------------------------------------------------------------------------
+
+function startTransition(entryPointIndex, interiorID, position = null, heading = null) {
+	currentEntryPoint = entryPointIndex;
+	transitionActive = true;
+
+	game.setPlayerControl(false);
+
+	// Write only: reading "invincible" throws "Expected boolean for argument 1" in the game
+	localPlayer.invincible = true;
+
+	game.fadeCamera(false, FADE_DURATION, toColour(0, 0, 0, 255));
+	setTimeout(switchInteriorAndFadeIn, FADE_DURATION * 1000, interiorID, position, heading);
+}
+
+// ----------------------------------------------------------------------------
+
+function switchInteriorAndFadeIn(interiorID, position, heading) {
+	// The player may have died or been removed during the fade
+	if (isPlayerAlive()) {
 		localPlayer.interior = interiorID;
 		game.cameraInterior = interiorID;
-	} else {
-		localPlayer.interior = 0;
-		game.cameraInterior = 0;
+
+		if (position !== null) {
+			localPlayer.position = position;
+		}
+
+		// 0.0 is a valid heading
+		if (heading !== null) {
+			localPlayer.heading = heading;
+		}
 	}
 
-	if (position != false) {
-		localPlayer.position = position;
-	}
-
-	if (heading != false) {
-		localPlayer.heading = heading;
-	}
-
-	game.fadeCamera(true, 0.5, toColour(0, 0, 0, 255));
-	game.setPlayerControl(true);
-	localPlayer.invincible = false;
+	endTransition();
 }
+
+// ----------------------------------------------------------------------------
+
+function endTransition() {
+	game.fadeCamera(true, FADE_DURATION, toColour(0, 0, 0, 255));
+	game.setPlayerControl(true);
+
+	try {
+		if (localPlayer != null) {
+			localPlayer.invincible = false;
+		}
+	} catch (error) {
+		// The ped is not spawned, there is nothing to restore
+	}
+
+	transitionActive = false;
+}
+
+// ----------------------------------------------------------------------------
+
+// Never leave the player with a black screen and no control when the resource stops
+bindEventHandler("OnResourceStop", thisResource, function (event, resource) {
+	if (transitionActive) {
+		endTransition();
+	}
+});
 
 // ----------------------------------------------------------------------------

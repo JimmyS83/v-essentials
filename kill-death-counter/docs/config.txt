@@ -1,0 +1,30 @@
+kill-death-counter - configuration
+==================================
+
+Counts player kills, and respawns which are shown as deaths. The first spawn after joining is not counted.
+Every later spawn of a player ped counts, whatever caused it (including /respawn).
+A kill is counted when a player kills another player, including running them over.
+Suicides and deaths caused by the world or NPCs give nobody a kill.
+No kill is counted when the attacker is the victim's own vehicle (for example a passenger killed in a
+crash), or a vehicle without a driver.
+Counts are reset when the player reconnects or the resource restarts.
+There is no config.json. All settings are variables at the top of server.js.
+Restart the resource after changing them.
+
+PED_SPAWN_DELAY_MS   500    Delay (ms) between the ped spawn and looking up its client, because the ped may
+                            not be assigned to the client yet. If set too low, deaths may be missed.
+MIN_SPAWN_GAP_MS     1000   Spawns of one player closer together than this (ms) count only once.
+                            If set higher than the time between two real respawns, the second one is lost.
+LOG_DEATHS           false  true = print every counted death to the server console.
+
+Requirements
+------------
+
+No resource is required to start this module. Deaths are counted on respawn, so something has to respawn
+dead players (for example v-spawn, which needs v-fixes). Without that, deaths are not counted.
+
+Data provided to other resources
+--------------------------------
+
+v.deaths   Client data, number of deaths. Shown by v-scoreboard.
+v.kills    Client data, number of kills. Shown by v-scoreboard.

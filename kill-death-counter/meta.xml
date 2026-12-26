@@ -1,0 +1,5 @@
+<meta>
+	<info title="kill-death-counter" version="1.0" description="Counts player kills and respawns (shown as deaths)" />
+
+	<script src="server.js" type="server" language="javascript" />
+</meta>

@@ -1,0 +1,54 @@
+v-passenger - settings
+======================
+
+This resource has no config.json. All settings are constants at the top of client.js.
+Restart the resource after changing them.
+
+PASSENGER_KEY               (default: SDLK_g)
+    Key that makes the player enter the closest vehicle as a passenger.
+    Use any SDLK_* key code.
+
+PASSENGER_KEY_STATE         (default: KEYSTATE_UP)
+    When the key triggers: KEYSTATE_UP (on release) or KEYSTATE_DOWN (on press).
+    Do not use KEYSTATE_BOTH, it would run the action twice.
+
+KEY_MAX_DISTANCE            (default: 6.0)
+    Maximum distance to the vehicle (measured to its centre) for the key press.
+    0 = no limit. Increase it if large vehicles cannot be entered.
+
+BLOCK_WHILE_CURSOR_VISIBLE  (default: true)
+    true = the key is ignored while the mouse cursor is shown (menus, GUI).
+
+BLOCK_LOCKED_VEHICLES       (default: true)
+    true = the key does nothing if the closest vehicle is locked.
+
+EXIT_WITH_KEY               (default: true)
+    true = pressing the key again makes a passenger leave the vehicle.
+    The driver is not affected.
+
+MAFIA_TWO_MAX_DISTANCE      (default: 6.0)
+    Mafia 2 only. Maximum distance for all calls, including exported and network calls.
+
+
+Interface for other resources
+-----------------------------
+
+Exported function:
+    enterPassenger(ped, maxDistance, respectLock)
+    ped          default: local player
+    maxDistance  default: 0 (no limit)
+    respectLock  default: false
+    Returns true if entering was requested, false otherwise. It does not confirm
+    that the ped actually got into the vehicle.
+
+Network event:
+    v.passenger (pedId)
+    The ped with this element ID enters the closest vehicle (no distance limit,
+    lock is ignored).
+
+
+Fixed values
+------------
+
+- Only vehicles in the same dimension as the ped are considered.
+- Mafia 1 is not supported; the resource does not start there.

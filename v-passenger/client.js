@@ -17,6 +17,17 @@ const V_GAME_MAFIA_ONE_DE = 13;
 
 // ----------------------------------------------------------------------------
 
+// Settings (see docs/config.txt)
+const PASSENGER_KEY = SDLK_g;
+const PASSENGER_KEY_STATE = KEYSTATE_UP;
+const KEY_MAX_DISTANCE = 6.0;				// Key press only, 0 = unlimited
+const BLOCK_WHILE_CURSOR_VISIBLE = true;	// Key press only
+const BLOCK_LOCKED_VEHICLES = true;			// Key press only
+const EXIT_WITH_KEY = true;						// Passenger can leave the vehicle with the same key
+const MAFIA_TWO_MAX_DISTANCE = 6.0;
+
+// ----------------------------------------------------------------------------
+
 bindEventHandler("OnResourceStart", thisResource, function(event, resource) {
 	if(game.game == V_GAME_MAFIA_ONE) {
 		console.warn(`[${thisResource.name}] This resource does not work on Mafia 1, which has it's own passenger entry mechanism`);
@@ -24,78 +35,139 @@ bindEventHandler("OnResourceStart", thisResource, function(event, resource) {
 		return false;
 	}
 
-	bindKey(SDLK_g, KEYSTATE_UP, enterVehicleAsPassenger);
+	bindKey(PASSENGER_KEY, PASSENGER_KEY_STATE, onPassengerKey);
 });
 
 // ----------------------------------------------------------------------------
 
 bindEventHandler("OnResourceStop", thisResource, function(event, resource) {
-	unbindKey(SDLK_g);
+	unbindKey(PASSENGER_KEY);
 });
 
 // ----------------------------------------------------------------------------
 
 // In case other resources want to use this
 exportFunction("enterPassenger", enterVehicleAsPassenger);
-addNetworkHandler("v.passenger", function(pedId) { enterVehicleAsPassenger(getElementFromId(pedId))});
+addNetworkHandler("v.passenger", function(pedId) { enterVehicleAsPassenger(getElementFromId(pedId)); });
 
 // ----------------------------------------------------------------------------
 
-function enterVehicleAsPassenger(ped = localPlayer) {
-	if(ped == null) {
-		return false;
+// The key handler receives a key event as its argument, so it must not be bound
+// directly to enterVehicleAsPassenger (the event would be used as the ped)
+function onPassengerKey() {
+	// The cursor is shown while a menu or other GUI is in use
+	if(BLOCK_WHILE_CURSOR_VISIBLE && gui.cursorEnabled) {
+		return;
 	}
 
-	if(ped.vehicle == null) {
-		let vehicle = getClosestVehicle(localPlayer.position);
-		if(vehicle != null) {
-			if(game.game == V_GAME_GTA_SA) {
-				// GTA SA crashes when entering as passenger, just warp directly into the car instead
-				for (let seatIndex = 1; seatIndex < 8; seatIndex++) { //seat index starts from 1
-					if (vehicle.getOccupant(seatIndex) === null) {
-						localPlayer.warpIntoVehicle(vehicle, seatIndex);
-						break;
-					}
-				}
-			} else if(game.game <= V_GAME_GTA_VC) {
-				localPlayer.enterVehicle(vehicle, false);
-			} else if(game.game == V_GAME_MAFIA_TWO) {
-				// Mafia 2 has no passenger entry of its own, so walk to the first free passenger seat (0 is the driver)
-				if(vehicle.position.distance(ped.position) > 6.0) {
-					return false;
-				}
-
-				for (let seatIndex = 1; seatIndex < vehicle.seatCount; seatIndex++) {
-					if (vehicle.getOccupant(seatIndex) == null) {
-						ped.enterVehicle(vehicle, seatIndex);
-						break;
-					}
-				}
-			} else if(game.game == V_GAME_GTA_IV) {
-				let seatOffsets = [
-					new Vec3(1.0, 0.0, 0.0),
-					new Vec3(-1.0, -0.3, 0.0),
-					new Vec3(1.0, -0.3, 0.0)
-				];
-
-				let closestSeat = seatOffsets.filter((offset, i) => {
-					console.log(`Checking seat ${i+1}`);
-					natives.isCarPassengerSeatFree(vehicle, i+1)})
-				.reduce((i, j) => {
-					(natives.getOffsetFromCarInWorldCoords(vehicle, seatOffsets.findIndex(seat => seat == i)+1).distance(ped.position) < natives.getOffsetFromCarInWorldCoords(vehicle, seatOffsets.findIndex(seat => seat == j)+1).distance(ped.position)) ? i : j
-				});
-
-				natives.disablePlayerAutoVehicleExit(ped, true);
-				natives.taskEnterCarAsPassenger(ped, vehicle, 5000, seatOffsets.findIndex(seat => seat == closestSeat) + 1);
-			}
+	if(localPlayer != null && localPlayer.vehicle != null) {
+		// Seat 0 is the driver, who keeps using the game's own exit key
+		if(EXIT_WITH_KEY && localPlayer.vehicle.getOccupant(0) != localPlayer) {
+			localPlayer.exitVehicle();
 		}
+		return;
 	}
+
+	enterVehicleAsPassenger(localPlayer, KEY_MAX_DISTANCE, BLOCK_LOCKED_VEHICLES);
 }
 
 // ----------------------------------------------------------------------------
 
-function getClosestVehicle(pos) {
-	return getElementsByType(ELEMENT_VEHICLE).reduce((i, j) => (i != null && i.position.distance(pos) < j.position.distance(pos)) ? i : j, null);
+// maxDistance 0 = unlimited. Exported and network calls use no limit and ignore locks by default.
+function enterVehicleAsPassenger(ped = localPlayer, maxDistance = 0, respectLock = false) {
+	if(ped == null || ped.vehicle != null || ped.health <= 0) {
+		return false;
+	}
+
+	let vehicle = getClosestVehicle(ped);
+	if(vehicle == null) {
+		return false;
+	}
+
+	let distance = vehicle.position.distance(ped.position);
+	if(maxDistance > 0 && distance > maxDistance) {
+		return false;
+	}
+
+	if(respectLock && vehicle.locked) {
+		return false;
+	}
+
+	if(game.game == V_GAME_GTA_SA) {
+		// GTA SA crashes when entering as passenger, just warp directly into the car instead
+		for(let seatIndex = 1; seatIndex < 8; seatIndex++) { // seat index starts from 1
+			if(vehicle.getOccupant(seatIndex) === null) {
+				ped.warpIntoVehicle(vehicle, seatIndex);
+				return true;
+			}
+		}
+	} else if(game.game <= V_GAME_GTA_VC) {
+		ped.enterVehicle(vehicle, false); // false = not as driver
+		return true;
+	} else if(game.game == V_GAME_MAFIA_TWO) {
+		// Mafia 2 has no passenger entry of its own, so walk to the first free passenger seat (0 is the driver)
+		if(distance > MAFIA_TWO_MAX_DISTANCE) {
+			return false;
+		}
+
+		for(let seatIndex = 1; seatIndex < vehicle.seatCount; seatIndex++) {
+			if(vehicle.getOccupant(seatIndex) == null) {
+				ped.enterVehicle(vehicle, seatIndex);
+				return true;
+			}
+		}
+	} else if(game.game == V_GAME_GTA_IV) {
+		let seatOffsets = [
+			new Vec3(1.0, 0.0, 0.0),
+			new Vec3(-1.0, -0.3, 0.0),
+			new Vec3(1.0, -0.3, 0.0)
+		];
+
+		// Pick the free passenger seat closest to the ped
+		let closestSeat = 0;
+		let closestSeatDistance = Infinity;
+		for(let seat = 1; seat <= seatOffsets.length; seat++) {
+			if(!natives.isCarPassengerSeatFree(vehicle, seat)) {
+				continue;
+			}
+
+			let seatDistance = natives.getOffsetFromCarInWorldCoords(vehicle, seatOffsets[seat - 1]).distance(ped.position);
+			if(seatDistance < closestSeatDistance) {
+				closestSeat = seat;
+				closestSeatDistance = seatDistance;
+			}
+		}
+
+		if(closestSeat != 0) {
+			natives.disablePlayerAutoVehicleExit(ped, true);
+			natives.taskEnterCarAsPassenger(ped, vehicle, 5000, closestSeat);
+			return true;
+		}
+	}
+
+	return false;
+}
+
+// ----------------------------------------------------------------------------
+
+// Closest vehicle in the same dimension as the ped, or null if there is none
+function getClosestVehicle(ped) {
+	let closestVehicle = null;
+	let closestDistance = Infinity;
+
+	for(let vehicle of getElementsByType(ELEMENT_VEHICLE)) {
+		if(vehicle.dimension != ped.dimension) {
+			continue;
+		}
+
+		let distance = vehicle.position.distance(ped.position);
+		if(distance < closestDistance) {
+			closestVehicle = vehicle;
+			closestDistance = distance;
+		}
+	}
+
+	return closestVehicle;
 }
 
 // ----------------------------------------------------------------------------

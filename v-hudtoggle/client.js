@@ -19,7 +19,6 @@ const V_GAME_MAFIA_ONE_DE = 13;
 
 let hudEnabled = true;
 let chatEnabled = true;
-let chatHidden = false;
 
 // Mafia 1 HUD items hidden/shown by the HUD toggle
 let mafiaOneHUDItems = {
@@ -139,15 +138,15 @@ function toggleChatBox() {
 // ----------------------------------------------------------------------------
 
 function hideChatBox() {
-	chatEnabled = true;
+	// Hide only temporarily while TAB is held, keep the player's F8 preference
 	setChatWindowEnabled(false);
 }
 
 // ----------------------------------------------------------------------------
 
 function showChatBox() {
-	chatHidden = false;
-	setChatWindowEnabled(true);
+	// Restore the state selected with F8 instead of always showing the chat
+	setChatWindowEnabled(chatEnabled);
 }
 
 // ----------------------------------------------------------------------------

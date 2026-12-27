@@ -1,0 +1,59 @@
+v-hudtoggle - configuration
+===========================
+
+This resource has no config.json. All settings are in client.js and are changed
+by editing the code. Restart the resource after every change.
+
+
+1. Key bindings
+---------------
+Set in the "OnResourceStart" handler with bindKey(key, keyState, handler).
+Keys use SDL key codes (SDLK_*).
+
+  F7  (KEYSTATE_UP)    toggleHUD      Show / hide the HUD.
+  F8  (KEYSTATE_UP)    toggleChatBox  Show / hide the chat window.
+  TAB (KEYSTATE_DOWN)  hideChatBox    Hide the chat while TAB is held.
+  TAB (KEYSTATE_UP)    showChatBox    Restore the state selected with F8.
+
+When you change a key, change the matching unbindKey() call in the
+"OnResourceStop" handler as well.
+
+
+2. Initial state
+----------------
+  let hudEnabled = true;    true = HUD visible when the resource starts,
+                            false = HUD hidden.
+  let chatEnabled = true;   true = chat visible when the resource starts,
+                            false = chat hidden.
+
+The player's choice is not saved. These values apply again after every
+resource restart or reconnect.
+
+
+3. Mafia 1 HUD items (not used in GTA Vice City)
+------------------------------------------------
+Table mafiaOneHUDItems: true = the item is affected by the F7 toggle,
+false = the toggle leaves it alone. All items are true by default.
+
+  speedometer, health, timer, crosshair, compass, lockpick, map,
+  cardamage, refuel, radar, ammo
+
+mafiaOneHUDItemMask is calculated from this table. Do not edit it.
+
+
+4. GTA IV behaviour (not used in GTA Vice City)
+-----------------------------------------------
+In toggleHUD(), F7 also calls these natives: displayCash, displayAmmo,
+displayRadar, displayAreaName, displayPlayerNames (displayHud is commented
+out) and setDisplayPlayerNameAndIcon for the local player.
+
+It also triggers these network events:
+  sb.msg       message saying that the player has shown / hidden the HUD.
+               No handler for it exists in this resource.
+  sb.hidename  relayed by server.js to all clients.
+
+
+5. Game constants
+-----------------
+The V_GAME_* constants at the top of client.js identify the game. They are not
+user settings and should not be changed.

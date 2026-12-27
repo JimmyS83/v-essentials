@@ -13,8 +13,8 @@ bindEventHandler("OnResourceStart", thisResource, function (event, resource) {
 // ===========================================================================
 
 addNetworkHandler("v.audio.startTime", function (client) {
-	// Client is asking for start time
-	triggerNetworkEvent("v.audio.startTime", client, startTime);
+	// Client is asking for start time. The elapsed time (seconds) is sent, so it doesn't depend on the client's clock
+	triggerNetworkEvent("v.audio.startTime", client, Date.now() / 1000 - startTime);
 });
 
 // ===========================================================================

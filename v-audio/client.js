@@ -24,13 +24,13 @@ const audioChannels = ["v.audio", "v.audio.fx"];
 
 const audioScanInterval = 250; // ms between searches for elements with audio, so a sound can start this much later
 const audioUpdateInterval = 50; // ms between volume updates for the elements that have audio
+const audioRetryDelay = 2000; // ms before a sound that could not be created is tried again
 
 let audioElements = []; // Elements with audio data or a playing sound, updated every audioScanInterval
 
 let audioVolume = 0.5;
 let startTime = 0;
-let extraContentResources = [];
-let errorURL = [];
+let failedURLs = new Map(); // URL -> time (ms) of the last failed attempt
 let noVolumeWarning = [];
 
 // ===========================================================================
@@ -55,7 +55,7 @@ bindEventHandler("OnResourceStart", thisResource, function (event, resource) {
 			triggerNetworkEvent("v.audio.startTime");
 		}
 	} else {
-		startTime = sdl.ticks; // Fallback to current time if not connected
+		startTime = Date.now() / 1000; // Fallback to current time (seconds) if not connected
 	}
 });
 
@@ -67,35 +67,7 @@ bindEventHandler("OnResourceReady", thisResource, function (event, resource) {
 			triggerNetworkEvent("v.audio.startTime");
 		}
 	} else {
-		startTime = sdl.ticks; // Fallback to current time if not connected
-	}
-});
-
-// ===========================================================================
-
-addEventHandler("OnResourceStart", function (event, resource) {
-	//console.log(`[${thisResource.name}] Resource started: ${resource.name}. Checking for custom content resources ...`);
-	let resources = getResources();
-	//console.log(`[${thisResource.name}] ${resources.length} resources total.`);
-	for (let i in resources) {
-		if (resources[i] != null) {
-			//console.log(`[${thisResource.name}] Checking resource ${resources[i].name}: isStarted=${resources[i].isStarted}, isReady=${resources[i].isReady}`);
-			if (resources[i].isStarted && resources[i].isReady) {
-				if (typeof resources[i].exports.isCustomContentResource != "undefined") {
-					//console.log(`[${thisResource.name}] Resource ${resources[i].name} is a custom content resource.`);
-					if (!extraContentResources.includes(resources[i].name)) {
-						//console.log(`[${thisResource.name}] Adding resource ${resources[i].name} to extraContentResources.`);
-						extraContentResources.push(resources[i].name);
-					}
-				} else {
-					//console.log(`[${thisResource.name}] Resource ${resources[i].name} is not a custom content resource.`);
-					if (extraContentResources.includes(resources[i].name)) {
-						//console.log(`[${thisResource.name}] Removing resource ${resources[i].name} from extraContentResources.`);
-						extraContentResources.splice(extraContentResources.indexOf(resources[i].name), 1);
-					}
-				}
-			}
-		}
+		startTime = Date.now() / 1000; // Fallback to current time (seconds) if not connected
 	}
 });
 
@@ -142,11 +114,6 @@ setInterval(function () {
 	}
 
 	audioElements.forEach(element => {
-		// Not available on every game
-		if (element.isSpawned === false) {
-			return;
-		}
-
 		audioChannels.forEach(channel => {
 			try {
 				updateAudioSounds(element, channel);
@@ -178,8 +145,9 @@ function getLocalPlayerPosition() {
 
 // ===========================================================================
 
-addNetworkHandler("v.audio.startTime", function (timeStamp) {
-	startTime = timeStamp;
+addNetworkHandler("v.audio.startTime", function (elapsedTime) {
+	// Converted to this computer's clock, so a wrong client clock doesn't break the sync between players
+	startTime = Date.now() / 1000 - elapsedTime;
 });
 
 // ===========================================================================
@@ -226,7 +194,7 @@ function setElementAudio(element, url, loop = true, channel = "v.audio") {
 		extraContentResource = getResources()
 			.filter(resource => resource != null)
 			.filter(resource => resource.isStarted == true && resource.isReady == true && typeof resource.exports.isCustomContentResource != "undefined")
-			.filter(resource => typeof resource.exports.getCustomSound != "undefined")
+			.filter(resource => typeof resource.exports.getCustomSound != "undefined" && typeof resource.exports.doesCustomSoundExist != "undefined")
 			.find(resource => resource.exports.doesCustomSoundExist(url) != false);
 
 
@@ -239,12 +207,14 @@ function setElementAudio(element, url, loop = true, channel = "v.audio") {
 	}
 
 	if (soundFile == null) {
-		if (!errorURL.includes(url)) {
+		// Each failing URL is logged only once
+		if (!failedURLs.has(url)) {
 			console.error(`[${thisResource.name}] Could not get audio file for URL: ${url}`);
-			errorURL.push(url);
 		}
+		failedURLs.set(url, Date.now());
 		return false;
 	}
+	failedURLs.delete(url);
 
 	element.setData(`${channel}.obj`, soundFile);
 	element.setData(`${channel}.url`, url);
@@ -283,6 +253,11 @@ function updateAudioSounds(element, channel = "v.audio") {
 		return false;
 	}
 
+	// Not available on every game. Checked after the removal above, so removed audio also stops on unspawned elements
+	if (element.isSpawned === false) {
+		return false;
+	}
+
 	if (localPlayer == null) {
 		if (element.getData(`${channel}.obj`) != null) {
 			element.getData(`${channel}.obj`).volume = 0;
@@ -292,6 +267,12 @@ function updateAudioSounds(element, channel = "v.audio") {
 
 	// New sound, or the URL on this element changed (e.g. next dispatch message)
 	if (element.getData(`${channel}.url`) != audioData[0]) {
+		// Don't try a failing sound again on every update
+		if (failedURLs.has(audioData[0]) && Date.now() - failedURLs.get(audioData[0]) < audioRetryDelay) {
+			stopElementAudio(element, channel); // The previous sound must not keep playing
+			return false;
+		}
+
 		if (!setElementAudio(element, audioData[0], audioData.length > 2 ? audioData[2] != false : true, channel)) {
 			return false;
 		}

@@ -1,0 +1,49 @@
+v-audio - settings
+==================
+
+The resource has no config.json. All settings are in the code.
+
+client.js
+---------
+audioVolume            (default 0.5)
+    Master volume. It is the volume heard at distance 0 from a positional sound, and it falls
+    linearly to 0 at the sound's maximum distance.
+    A sound with distance <= 0 (heard everywhere) is played at audioVolume / 100.
+    Can be changed at runtime through the exported functions setVolume(volume) / getVolume().
+    The value is not saved; it returns to the default when the resource restarts.
+
+audioScanInterval      (default 250, milliseconds)
+    How often the script searches for elements with audio data. A new sound can start up to
+    this much later. Lower values use more CPU.
+
+audioUpdateInterval    (default 50, milliseconds)
+    How often volumes are updated. Lower values give smoother fading but use more CPU.
+
+audioRetryDelay        (default 2000, milliseconds)
+    How long the script waits before it tries again to create a sound that failed.
+
+audioChannels          (default ["v.audio", "v.audio.fx"])
+    Element data keys that are watched. Each key can play one sound per element.
+    "v.audio" is meant for persistent sounds, "v.audio.fx" for one-shot sounds.
+
+Element data (set by other resources, with sync enabled)
+---------------------------------------------------------
+    element.setData("v.audio", [url, distance, loop], true);
+
+url        String. A sound name registered in a content resource, or an http(s):// address.
+distance   Number. Maximum audible distance. 0 or less means heard everywhere.
+loop       Boolean, optional (default true).
+           For URLs it controls looping. For files from a content resource, looping is decided by
+           that resource (in v-extracontent: the loop value of the registered sound); here it only
+           controls whether the start position is synchronized between players.
+
+Content resource (for example v-extracontent)
+----------------------------------------------
+Must export isCustomContentResource, getCustomSound and doesCustomSoundExist.
+getCustomSoundLength is optional; without it (or with length 0) looping files are not
+synchronized between players. The length is in seconds.
+
+meta.xml
+--------
+download_priority_group   (101)
+    Download order of the resource (a higher number is downloaded earlier).

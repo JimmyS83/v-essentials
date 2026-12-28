@@ -2,13 +2,21 @@
 
 // ===========================================================================
 
-let customAudios = {
-
+// Name must match the one used in client.js
+let customSounds = {
+	// "name": new CustomSound("files/audio/file.mp3", loop, volume, lengthInSeconds),
 };
 
 // ===========================================================================
 
 let customImages = {
+	// "name": new CustomImage("files/images/file.png", IMAGE_TYPE_PNG),
+};
+
+// ===========================================================================
+
+let customFonts = {
+	// "name": new CustomFont("files/fonts/file.ttf", size),
 };
 
 // ===========================================================================
@@ -20,13 +28,13 @@ let customModels = [
 // ===========================================================================
 
 let customTextures = [
-	//new CustomTexture("txdname", "files/game/some-folder/file.txd", 0)
+	//new CustomTexture("txdname", "files/game/some-folder/file.txd")
 ];
 
 // ===========================================================================
 
 let customCollisions = [
-	//new CustomCollision(ISLAND_GENERIC, "files/game/some-folder/file.col")
+	//new CustomCollision(0 /* island */, "files/game/some-folder/file.col")
 ];
 
 // ===========================================================================
@@ -46,12 +54,13 @@ let excludedSnowModels = [
 
 let worldGraphicsRenderings = [
 	/*
+	// Exactly four corners, each as [x, y, z]
 	new CustomWorldGraphicsRendering("name-from-custom-images-above",
 		[
-			[0.0, 0.0, 0.0, 0.0],
-			[0.0, 0.0, 0.0, 0.0],
-			[0.0, 0.0, 0.0, 0.0],
-			...
+			[0.0, 0.0, 0.0],
+			[0.0, 0.0, 0.0],
+			[0.0, 0.0, 0.0],
+			[0.0, 0.0, 0.0],
 		]
 	)
 	*/

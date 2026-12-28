@@ -1,0 +1,126 @@
+v-extracontent - settings
+=========================
+
+This resource has no config.json. Every setting is edited directly in the .js
+files. Restart the resource afterwards (/restart v-extracontent).
+All lists are empty by default. Files you add must also have a <file> entry in
+meta.xml, otherwise the client never downloads them. Paths are relative to the
+resource folder. Reference names must be unique.
+
+
+files.js - content
+------------------
+
+customSounds (object, name -> CustomSound)
+  new CustomSound(path, loop = false, volume = 1, length = 0)
+  path    Local MP3/OGG file, or an http:// / https:// stream URL.
+  loop    Repeat the sound.
+  volume  Default volume used by playCustomSound when none is passed.
+  length  Length in seconds. 0 = unknown. v-audio uses it to synchronise
+          looped local sounds between players.
+
+customImages (object, name -> CustomImage)
+  new CustomImage(path, type, width = -1, height = -1)
+  type    IMAGE_TYPE_PNG or IMAGE_TYPE_BMP.
+  width, height  Stored only, this resource does not use them.
+
+customFonts (object, name -> CustomFont or CustomDefaultFont)
+  new CustomFont(fontFilePath, size = 12.0, weight = "Regular")
+  new CustomDefaultFont(systemFontName, size = 12.0, weight = "Regular")
+  weight  Not used by CustomFont.
+
+customModels (GTA III, VC)
+  new CustomModel(modelId, dffPath)        replaces the model in that slot
+
+customTextures (GTA III, VC)
+  new CustomTexture(txdName, txdPath)      replaces the TXD of that name
+
+customCollisions (GTA III, VC)
+  new CustomCollision(islandId, colPath)   islandId: island number (integer)
+
+removedWorldObjects
+  new RemovedWorldObject(modelName, x, y, z, radius)
+  Removes all world objects of that model within the radius.
+  Stopping the resource does not put them back.
+
+excludedSnowModels
+  "modelName", ...                         no snow on these models
+
+worldGraphicsRenderings (GTA III, VC)
+  new CustomWorldGraphicsRendering(imageName, [p1, p2, p3, p4])
+  imageName  A key of customImages.
+  p1..p4     Four corners, each [x, y, z].
+  See "Unverified" below.
+
+customGameTexts
+  ["text_key", "Text value"], ...
+
+customGameFiles (Mafia 1 only)
+  new CustomGameFile(gameFilePath, customFilePath)
+
+downloadedGameFilesEnabled    true    (Mafia 1 only)
+downloadedGameFilesFolder     "files/game/"
+downloadedGameFilesListPath   "downloaded-game-files.json" (client cache)
+
+
+objects.js - world objects (rotations are in DEGREES)
+-----------------------------------------------------
+
+serverObjects
+  new ServerObject(modelId, x, y, z, rx, ry, rz,
+                   dimension = -1, interior = 0, streamDistance = 250)
+  dimension  -1 = visible in all dimensions.
+  interior   -1 = do not set.
+
+serverObjectGroups
+  new ServerObjectGroup(x, y, z, rx, ry, rz, [ServerObject, ...])
+  Object positions and rotations are added to the group's values. The group
+  rotation does NOT rotate the offsets around the group centre. The group's
+  dimension, interior and streamDistance arguments are not used; set them on
+  the individual objects.
+
+serverGates
+  new ServerGate(name, modelId, x, y, z, rx, ry, rz,
+                 openX, openY, openZ, openRX, openRY, openRZ,
+                 dimension = -1, interior = 0, extra = {})
+  open values are offsets added to the closed position and rotation.
+  extra.moveRatioIncrement     0.02
+  extra.rotateRatioIncrement   0.02
+  extra.openRelative           true   (stored only, values are always relative)
+  extra.proximityTriggerDistance 0.0  (stored only, not implemented)
+  extra.streamDistance         250
+
+serverSyncedGates
+  new ServerSyncedGate(gateName1, gateName2)   one way: 1 also moves 2
+
+NOTE: gates are only created in the closed position. Opening/closing does not
+work in this version (there is no server script and nothing calls the movement
+functions).
+
+
+client.js - constants
+---------------------
+
+STREAM_DISTANCE_EXTREME 1000, _HIGH 500, _MEDIUM 250 (default), _LOW 100
+Objects stream out 50 units further than they stream in.
+
+
+Exported functions
+------------------
+
+getCustomSound(name)             new sound object, or null
+playCustomSound(name, volume)    sound object, or false
+stopCustomSound(name)            stops the last sound started by playCustomSound
+setCustomSoundVolume(name, v)    same sound as above
+setCustomSoundPosition(name, p)  same sound as above
+getCustomSoundLength(name)       seconds, 0 if unknown
+doesCustomSoundExist(name)       true / false
+getCustomImage(name)             texture, or false
+getCustomFont(name)              font, or false
+isCustomContentResource()        true
+
+
+Unverified (could not be confirmed without running the game)
+------------------------------------------------------------
+- World graphics: graphics.drawQuad3D takes no texture coordinates, so the image
+  set with rwRenderStateSet may not be shown correctly.

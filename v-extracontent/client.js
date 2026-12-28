@@ -129,9 +129,10 @@ class CustomTexture {
 // ===========================================================================
 
 class CustomCollision {
-	constructor(objectId, filePath) {
+	// The second argument of gta.loadCOL is the island the collision is loaded on, not a model ID
+	constructor(islandId, filePath) {
 		this.filePath = filePath;
-		this.objectId = objectId;
+		this.islandId = islandId;
 	}
 }
 
@@ -375,10 +376,10 @@ function initResource() {
 		let imageFile = openFile(customImages[i].filePath);
 		customImages[i].object = null;
 		if (imageFile != null) {
-			if (customImages[i].fileType == IMAGE_TYPE_BMP) {
-				customImages[i].object = drawing.loadBMP(imageFile);
+			if (customImages[i].type == IMAGE_TYPE_BMP) {
+				customImages[i].object = graphics.loadBMP(imageFile);
 			} else {
-				customImages[i].object = drawing.loadPNG(imageFile);
+				customImages[i].object = graphics.loadPNG(imageFile);
 			}
 			imageFile.close();
 		}
@@ -407,9 +408,9 @@ function initResource() {
 
 	if (typeof game.loadCOL != "undefined") {
 		for (let i in customCollisions) {
-			let colFile = openFile(customCollision.filePath);
+			let colFile = openFile(customCollisions[i].filePath);
 			if (colFile != null) {
-				game.loadCOL(colFile, customCollision.objectId);
+				game.loadCOL(colFile, customCollisions[i].islandId);
 				colFile.close();
 			}
 		}
@@ -476,29 +477,30 @@ function getCustomSound(soundName) {
 		return null;
 	}
 
-	let soundFile = openFile(customSounds[soundName].filePath);
+	let sound = customSounds[soundName];
+
+	// Internet streams have no local file, so they can't be opened with openFile
+	if (/^https?:\/\//i.test(sound.filePath)) {
+		try {
+			return audio.createSoundFromURL(sound.filePath, sound.loop);
+		} catch (error) {
+			console.error(`[${thisResource.name}] Error creating sound object from URL: ${error.message}`);
+			return null;
+		}
+	}
+
+	// Local files are always loaded from a file stream, whether their length is set or not
+	let soundFile = openFile(sound.filePath);
 	if (soundFile == null) {
-		console.error(`[${thisResource.name}] Could not open sound file: ${customSounds[soundName].filePath}`);
+		console.error(`[${thisResource.name}] Could not open sound file: ${sound.filePath}`);
 		return null;
 	}
 
 	let soundObject = null;
-	if (customSounds[soundName].length > 0) {
-		try {
-			soundObject = audio.createSound(soundFile, customSounds[soundName].loop);
-		} catch (error) {
-			console.error(`[${thisResource.name}] Error creating sound object from URL: ${error.message}`);
-			soundFile.close();
-			return null;
-		}
-	} else {
-		try {
-			soundObject = audio.createSoundFromURL(customSounds[soundName].filePath, customSounds[soundName].loop);
-		} catch (error) {
-			console.error(`[${thisResource.name}] Error creating sound object from URL: ${error.message}`);
-			soundFile.close();
-			return null;
-		}
+	try {
+		soundObject = audio.createSound(soundFile, sound.loop);
+	} catch (error) {
+		console.error(`[${thisResource.name}] Error creating sound object from file: ${error.message}`);
 	}
 
 	soundFile.close();
@@ -526,12 +528,22 @@ function getCustomSoundLength(soundName) {
 
 // ===========================================================================
 
-function playCustomSound(soundName, volume = 1.0) {
+function playCustomSound(soundName, volume) {
 	let soundObject = getCustomSound(soundName);
 
 	if (soundObject != null) {
-		soundObject.volume = volume;
+		let sound = customSounds[soundName];
+
+		// A looped sound never ends by itself, so the previous one is stopped before its reference is replaced
+		if (sound.loop && sound.object != null) {
+			sound.object.stop();
+		}
+
+		soundObject.volume = (typeof volume == "undefined") ? sound.volume : volume;
 		soundObject.play();
+
+		// Remembered so the stop, volume and position functions act on the sound that is really playing
+		sound.object = soundObject;
 		return soundObject;
 	}
 	return false;
@@ -539,8 +551,18 @@ function playCustomSound(soundName, volume = 1.0) {
 
 // ===========================================================================
 
+function getPlayingCustomSound(soundName) {
+	if (typeof customSounds[soundName] == "undefined") {
+		return null;
+	}
+
+	return customSounds[soundName].object;
+}
+
+// ===========================================================================
+
 function setCustomSoundVolume(soundName, volume = 0.5) {
-	let soundObject = getCustomSound(soundName);
+	let soundObject = getPlayingCustomSound(soundName);
 
 	if (soundObject != null) {
 		soundObject.volume = volume;
@@ -551,7 +573,7 @@ function setCustomSoundVolume(soundName, volume = 0.5) {
 // ===========================================================================
 
 function setCustomSoundPosition(soundName, position = 0) {
-	let soundObject = getCustomSound(soundName);
+	let soundObject = getPlayingCustomSound(soundName);
 
 	if (soundObject != null) {
 		soundObject.position = position;
@@ -562,10 +584,11 @@ function setCustomSoundPosition(soundName, position = 0) {
 // ===========================================================================
 
 function stopCustomSound(soundName) {
-	let soundObject = getCustomSound(soundName);
+	let soundObject = getPlayingCustomSound(soundName);
 
 	if (soundObject != null) {
 		soundObject.stop();
+		customSounds[soundName].object = null;
 	}
 	return false;
 }
@@ -691,7 +714,7 @@ function createAllServerObjects() {
 			if (serverObjectGroups[i].objects[j].dimension == -1) {
 				serverObjectGroups[i].objects[j].object.netFlags.onAllDimensions = true;
 			} else {
-				serverObjectGroups[i].objects[j].object.dimension = serverObjectGroups[i].dimension;
+				serverObjectGroups[i].objects[j].object.dimension = serverObjectGroups[i].objects[j].dimension;
 				serverObjectGroups[i].objects[j].object.netFlags.onAllDimensions = false;
 			}
 		}
@@ -704,7 +727,7 @@ function createAllServerObjects() {
 		serverGates[i].object.streamInDistance = serverGates[i].streamDistance;
 		serverGates[i].object.streamOutDistance = serverGates[i].streamDistance + 50.0;
 
-		if (serverGates[i].object.interior != -1) {
+		if (serverGates[i].interior != -1) {
 			serverGates[i].object.interior = serverGates[i].interior;
 		}
 
@@ -745,6 +768,9 @@ function getOffsetFromVector(position2, position) {
 
 function triggerServerGate(gateName, force = false, open = true) {
 	let gateId = getServerGateByName(gateName);
+	if (typeof gateId == "undefined") {
+		return false;
+	}
 	moveServerGate(gateId, !serverGates[gateId].opened, true);
 }
 
@@ -761,6 +787,11 @@ function getServerGateByName(gateName) {
 // ===========================================================================
 
 function moveServerGate(gateId, open = true, applyToSyncedGates = true) {
+	// Unknown gate, e.g. a wrong name in serverSyncedGates
+	if (typeof serverGates[gateId] == "undefined") {
+		return false;
+	}
+
 	let startPosition = (open) ? serverGates[gateId].closedPosition : applyOffsetToVector(serverGates[gateId].closedPosition, serverGates[gateId].openPosition);
 	let endPosition = (open) ? applyOffsetToVector(serverGates[gateId].closedPosition, serverGates[gateId].openPosition) : serverGates[gateId].closedPosition;
 
@@ -769,7 +800,7 @@ function moveServerGate(gateId, open = true, applyToSyncedGates = true) {
 
 	if (serverGates[gateId].object.syncer == -1) {
 		serverGates[gateId].object.position = endPosition;
-		serverGates[gateId].object.setRotation(endPosition);
+		serverGates[gateId].object.setRotation(endRotation);
 		return false;
 	}
 

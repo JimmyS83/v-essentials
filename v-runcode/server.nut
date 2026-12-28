@@ -20,13 +20,14 @@ addCommandHandler("sse", function(szCommand, szParams, pClient) {
 
 // ----------------------------------------------------------------------------
 
+// /ssr - evaluate an expression and show the result
 addCommandHandler("ssr", function(szCommand, szParams, pClient) {
 	if(!pClient.administrator) {
 		return false;
 	}
 
     if(!szParams || szParams == "") {
-        messageClient("Syntax: /sse <code>", pClient, iSyntaxMessageColour);
+        messageClient("Syntax: /ssr <code>", pClient, iSyntaxMessageColour);
         return false;
     }
 

@@ -1,0 +1,63 @@
+v-runcode - configuration
+=========================
+
+This resource has no config.json. Everything below is changed directly in the
+source files. Restart the resource after editing.
+
+
+Commands
+--------
+Language   Side    Execute   Evaluate and show result   Who can use it
+JavaScript client  /jce      /jcr                       every player
+JavaScript server  /jse      /jsr                       administrators
+Squirrel   client  /sce      /scr                       every player
+Squirrel   server  /sse      /ssr                       administrators
+Lua        client  /lce      /lcr                       every player
+Lua        server  /lse      /lsr                       administrators
+
+Command name: the first argument of addCommandHandler() in the matching file.
+Every command name must be unique, otherwise the later handler is ignored.
+If you rename a command, also update its "Syntax:" message.
+
+
+Permissions
+-----------
+Server commands check client.administrator at the start of each handler.
+The administrator status is set by the server or by any resource.
+Client commands have no permission check (client.administrator exists only on
+the server).
+
+
+Enabled languages and sides (meta.xml)
+--------------------------------------
+Each <script> line loads one file. Remove or comment out a line to disable
+that language on that side.
+
+  client.js  / server.js    JavaScript
+  client.nut / server.nut   Squirrel
+  client.lua / server.lua   Lua
+
+
+Colours
+-------
+Format: toColour(red, green, blue, alpha), values 0-255.
+
+client.js, server.js
+  outputColor          (72, 144, 48, 255)    success and result messages
+  syntaxMessageColour  (200, 200, 200, 255)  syntax help
+  errorMessageColour   (237, 67, 55, 255)    defined, not used
+
+client.nut, server.nut
+  iSyntaxMessageColour (200, 200, 200, 255)  syntax help
+  iErrorMessageColour  (237, 67, 55, 255)    defined, not used
+  COLOUR_YELLOW        built-in constant     success and result messages
+
+client.lua, server.lua
+  syntaxMessageColour  (200, 200, 200, 255)  syntax help
+  errorMessageColour   (237, 67, 55, 255)    error messages
+  COLOUR_AQUA          built-in constant     success and result messages
+
+
+Message texts
+-------------
+All chat and console texts are string literals inside the command handlers.

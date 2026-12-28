@@ -3,29 +3,70 @@ local syntaxMessageColour = toColour(200, 200, 200, 255)
 
 -- ----------------------------------------------------------------------------
 
+-- Report a compile or runtime error
+local function reportError(err)
+	local text = "Lua error: " .. tostring(err)
+	message(text, errorMessageColour)
+end
+
+-- ----------------------------------------------------------------------------
+
+-- /lce - execute a statement
 addCommandHandler("lce", function(cmdName, params)
-    if params ~= nil then
-        message("Syntax: /lce <code>", syntaxMessageColour)
-        return false;
-    end
+	-- params is an empty string when nothing is typed after the command
+	if params == nil or params == "" then
+		message("Syntax: /lce <code>", syntaxMessageColour)
+		return false
+	end
 
-	pcall(load(params))
+	local chunk, compileError = load(params)
+	if not chunk then
+		reportError(compileError)
+		return false
+	end
 
-	outputChatBox("Lua client code executed: " .. params, COLOUR_AQUA)
+	local success, runtimeError = pcall(chunk)
+	if not success then
+		reportError(runtimeError)
+		return false
+	end
+
+	local text = "Lua client code executed: " .. params
+	message(text, COLOUR_AQUA)
 end)
 
 -- ----------------------------------------------------------------------------
 
+-- /lcr - evaluate an expression and show the result
 addCommandHandler("lcr", function(cmdName, params)
-    if params ~= nil then
-        message("Syntax: /lcr <code>", syntaxMessageColour)
-        return false;
-    end
+	-- params is an empty string when nothing is typed after the command
+	if params == nil or params == "" then
+		message("Syntax: /lcr <code>", syntaxMessageColour)
+		return false
+	end
 
-	local output = { pcall(load("return " .. params)) }
+	local chunk, compileError = load("return " .. params)
+	if not chunk then
+		reportError(compileError)
+		return false
+	end
 
-	message("Lua client code executed: " .. output, COLOUR_AQUA)
-	message("Returns: " .. output, COLOUR_AQUA)
+	-- results[1] is the pcall status, the rest are the returned values (may contain nil)
+	local results = table.pack(pcall(chunk))
+	if not results[1] then
+		reportError(results[2])
+		return false
+	end
+
+	local values = {}
+	for i = 2, results.n do
+		values[#values + 1] = tostring(results[i])
+	end
+
+	local executed = "Lua client code executed: " .. params
+	local returned = "Returns: " .. table.concat(values, ", ")
+	message(executed, COLOUR_AQUA)
+	message(returned, COLOUR_AQUA)
 end)
 
 -- ----------------------------------------------------------------------------

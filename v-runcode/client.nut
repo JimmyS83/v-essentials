@@ -15,9 +15,10 @@ addCommandHandler("sce", function(szCommand, szParams) {
 
 // ----------------------------------------------------------------------------
 
+// /scr - evaluate an expression and show the result
 addCommandHandler("scr", function(szCommand, szParams) {
     if(!szParams || szParams == "") {
-        message("Syntax: /sce <code>", iSyntaxMessageColour);
+        message("Syntax: /scr <code>", iSyntaxMessageColour);
         return false;
     }
 

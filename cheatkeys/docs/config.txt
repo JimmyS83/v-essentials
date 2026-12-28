@@ -1,0 +1,48 @@
+cheatkeys - settings
+====================
+
+This resource has no config.json. All settings are hardcoded in client.js.
+Restart the resource after editing the file.
+
+
+KEYS
+----
+Key   Action                                        Where to change it
+7     Jump (current vehicle, or player on foot)     bindKey(SDLK_7, ...)
+2     Double the speed and rotation speed           case SDLK_2
+3     Stop (speed and rotation speed set to zero)   case SDLK_3
+5     Reverse the direction of movement             case SDLK_5
+6     Set player health to 100 and repair the       case SDLK_6
+      current vehicle
+F9    Destroy all peds and vehicles, except         const DESTROY_KEY
+      players and your current vehicle
+
+Key names are SDL key codes (SDLK_a, SDLK_1, SDLK_F1, ...).
+
+
+VALUES
+------
+Value                  Default   Meaning
+SpeedKey(null, 2)      2         Speed multiplier for key 2 (1 = no change).
+SpeedKey(null, 0)      0         Multiplier for key 3 (0 = full stop).
+SpeedKey(null, -1)     -1        Multiplier for key 5 (negative = reverse).
+localPlayer.health     100       Health restored by key 6.
+0.3 (VehicleJump)      0.3       Strength of the push along the forward axis
+                                 during a jump. It appears three times
+                                 (X, Y and Z) - keep the values identical.
+0.7 (VehicleJump)      0.7       Extra upward push during a jump.
+multiplier = 20.0      20.0      Jump strength factor used only in GTA IV.
+                                 Vice City uses 1.0.
+
+The V_GAME_* constants identify the game. They are not settings.
+
+
+NOTES
+-----
+- Speed and jump keys work only if your client is the syncer of the vehicle
+  or player (for example, not while you are a passenger in a vehicle that is
+  synced by another player).
+- Keys 2, 3, 5, 6 and F9 use the OnKeyDown event, which repeats while a key
+  is held down. Key 7 uses bindKey.
+- There is no permission check. On a multiplayer server, every player who
+  has this resource can use all of these keys.

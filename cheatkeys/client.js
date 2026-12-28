@@ -17,6 +17,11 @@ const V_GAME_MAFIA_ONE_DE = 13;
 
 // ----------------------------------------------------------------------------
 
+// Key that destroys all peds and vehicles. Not F8, because v-hudtoggle uses F8 to toggle the chat box.
+const DESTROY_KEY = SDLK_F9;
+
+// ----------------------------------------------------------------------------
+
 function GetTargetPhysical() {
 	let vehicle = localPlayer.vehicle;
 	if (vehicle != null)
@@ -76,11 +81,12 @@ bindKey(SDLK_7, KEYSTATE_DOWN, (key) => {
 
 addEventHandler("OnKeyDown", (event, keyCode, scanCode, mod) => {
 	switch (keyCode) {
-		case SDLK_F8:
+		case DESTROY_KEY:
 			{
 				let Peds = getPeds();
 				for (let i = 0; i < Peds.length; i++)
-					if (Peds[i] != localPlayer)
+					// getPeds() also returns players, so skip them (including the local player)
+					if (Peds[i] != localPlayer && !Peds[i].isType(ELEMENT_PLAYER))
 						destroyElement(Peds[i]);
 
 				let Vehicles = getVehicles();
